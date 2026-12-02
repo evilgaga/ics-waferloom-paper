@@ -64,9 +64,13 @@ Spatial is a language for accelerators on FPGAs and CGRAs with a design-space ex
 parameters~\cite{spatial}. SpaDA compiles a stencil DSL to CSL~\cite{spada}, and the EPCC
 \code{wse-stencil} lowers the MLIR stencil dialect to CSL through xDSL and runs on the WSE-3 with one
 column of the domain per PE~\cite{wse-stencil}. csl++ adds structured coroutines to CSL and replaces the
-task round trips of a protocol with direct calls~\cite{cslpp}. Fabrica is an LLM agent that translates CUDA
+task round trips of a protocol with direct calls~\cite{cslpp}. P3Z compiles lossy compressors written as
+Python tensor operators to CSL~\cite{p3z}. Every PE runs the whole compressor on its own block, the PEs
+communicate once at the end to place their outputs, and its tuner avoids the pipelined layouts that would
+communicate per block. Fabrica is an LLM agent that translates CUDA
 kernels to CSL and tunes them~\cite{fabrica}, and WaferTetris studies free mappings of workloads onto the
-wafer~\cite{wafertetris}. The stencil compilers take one fixed mapping and one fixed exchange. The agent
+wafer~\cite{wafertetris}. The stencil compilers take one fixed mapping and one fixed exchange, and the compression
+compiler has no dependence between PEs to express. The agent
 takes a kernel, and its search is the agent's own. WaferLoom takes the equation, searches a closure of
 identities with a cost model calibrated on the machine, and emits CSL that five checks verify, for the sparse
 products, the factorisations and the stencils in one pipeline.
