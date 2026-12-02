@@ -1,0 +1,98 @@
+% Section 4: Front ends (stage 1 of Figure 1).  ICS format (ACM sigconf, 11 pages, no appendix).
+% Needs booktabs and array in the preamble.
+% Sources: tensor_stmt.py (index statements), blockprog.py + blockdag.py (block recurrences), stencil_eq.py (stencil
+% equations), dataflow.py (DFSchedule).  No numbers beyond Section 3.
+% Style rules: paper/STYLE.md.  Shortened 2026-11-30 (Xulu): the section introduces inputs and the block DAG; the table
+% carries the lists; the pages go to Sections 5 and 6.
+
+\section{Front ends}
+\label{sec:frontends}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig/fig3_frontends.pdf}
+  \caption{The three input forms (left), the block DAG with homes they lower to, drawn for the running example of
+  Section~\ref{sec:example} (middle), and the three properties of this DAG that the search and the lowering rest on
+  (right).}
+  \label{fig:frontends}
+\end{figure*}
+
+Stage~\stg{1} of Figure~\ref{fig:pipeline} turns the user's statement into a block DAG. The user's input takes
+one of three forms. (1)~An index statement covers the data-parallel kernels. (2)~A block recurrence covers the
+factorisations. (3)~A stencil equation covers the time-stepped applications. Each form states what to compute.
+Table~\ref{tab:frontends} lists the decisions it carries, the kernels it covers in the evaluation, and kernels the
+form expresses that we leave untested. The block DAG is the data form that the search of Section~\ref{sec:closure}
+and the lowering of Section~\ref{sec:carriers} work on. It describes the division of the input data into blocks, the
+operations on the blocks, and the PE that holds each block. This section first defines the \term{block DAG with homes},
+then shows how each input form lowers to it, and closes with the reason for these three forms.
+
+\begin{table}[t]
+  \caption{The three input forms. Each lowers to the block DAG with homes. The last column lists kernels the form
+  expresses and this paper leaves untested.}
+  \label{tab:frontends}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\columnwidth}>{\raggedright\arraybackslash}p{0.26\columnwidth}>{\raggedright\arraybackslash}p{0.25\columnwidth}>{\raggedright\arraybackslash}p{0.26\columnwidth}@{}}
+    \toprule
+    Form & Decisions the user states & Kernels in this paper & Also expressible, untested \\
+    \midrule
+    (1) Index statement & format per sparse operand \newline cut points per index \newline block coordinates per tensor \newline realisation of the reduction & SpMV, SpMM, SDDMM, block SpGEMM, GEMM, GEMV & batched SpMV, SpMV with a transposed operand, SpMM with many right-hand sides, the SpMV of a CG iteration \\
+    \addlinespace
+    (2) Block recurrence & placement family \newline layer count and fold tree & Cholesky, LU, TRSM, GEMM & $LDL^{\mathsf T}$ factorisation, block QR, triangular inverse, block tridiagonal solve \\
+    \addlinespace
+    (3) Stencil equation & fields, radius, boundary \newline phases of the two-step body & heat, Gray-Scott, SWE, 3D Jacobi (column mapping) & wave equation, advection, diffusion with variable coefficients \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{The block DAG with homes.}
+A computation on the WSE is described by three things, the data blocks, the operations on them, and the messages
+between PEs. The block DAG is the form that carries all three. It is a graph whose nodes are operations on blocks
+(the tiles of the tensors) and whose edges are the blocks that one operation produces and another consumes
+(Figure~\ref{fig:frontends}, middle). A block is one tile of a tensor. For a tensor $A$, the block $(A, i, j)$ is the
+tile in block row $i$ and block column $j$ (a vector has one coordinate, a partial carries its group number as a
+third). An operation has a name, its input blocks and its output blocks. The name selects a tile kernel in
+stage~\stg{6} and a numpy semantics in stage~\stg{7}. The dependencies between operations follow from the reads and
+writes of the blocks.
+
+A function $\fn{home}$ decides the PE that stores each block, written as a pair (row, column) on the grid of
+$h{\times}w$ PEs ($h$ rows, $w$ columns). The user names a \term{placement family}, a named rule from block coordinates to PEs, or supplies a function, and the front
+end applies it to the block coordinates. The home is where the host loads an input block before the run and where
+it reads an output block after the run. A block stays at its home for the whole run. A copy of it on another PE is
+the payload of a message and lives in a receive buffer. The home stays unique. The home function is itself a
+decision of the search in Section~\ref{sec:closure}. The block coordinates of form~(1) and the placement family of
+form~(2) are its knobs, and the SUMMA form of the running example differs from the chain form only in them.
+
+Three properties follow, and the rest of the paper rests on them (Figure~\ref{fig:frontends}, right). Every block
+has one home. An operation runs at the home of its output. A message exists exactly where the home of an operand
+differs from the home of the operation. 
+
+\paragraph{How the input forms lower.}
+Form~(1) is an enumeration. This form works for the kernels whose iteration space is a product of index ranges,
+the sparse and dense products of Table~\ref{tab:frontends}. It consists of the statement, the cut points of each
+index, the block coordinates of each tensor, and the realisation of the reduction. Each combination of block indices
+names its blocks. A combination emits an operation when every sparse block in it holds a nonzero.
+This one rule prunes block sparsity in every statement. For SpMV and
+SpMM the pruning acts on the operands. For SDDMM it acts on the output, as the sparse output pattern enters the
+statement as an operand. The reduction is realised in two layers, a group layer and a tree layer. The blocks of the reduced index are grouped, each
+group accumulates into one partial, and a tree adds the partials into the output. The SUMMA form of
+Section~\ref{sec:example} is the single-group choice with the block $(B, j, k)$ placed at PE $(j, k)$.
+
+Form~(2) is a loop program. This form works for the factorisations, where the block rows depend on one another
+through a sequence of panels. It consists of the loop program and a placement family. Its statements are block
+operations with affine loop bounds. Cholesky, LU, TRSM and
+GEMM take a few lines each. Instantiating the loops for the block count yields the DAG. The \term{level} of each statement, its position in the dependency order of the DAG,
+is an affine formula in the loop variables, and the \term{role carrier} of Section~\ref{sec:carriers}, the program form
+whose size stays constant in the problem size, evaluates that formula on each PE with the PE coordinates fixed.
+
+Form~(3) is a small specification. This form works for the time-stepped applications on a grid. It consists of the
+fields, the radius, the boundary condition and the phases of a two-step body. A \term{phase} exchanges the \term{halo} of some
+fields, the border cells a neighbour reads, and runs one update. A tile is a \term{frame}, the tile together with its \term{ghost ring}, the border that holds the neighbours' cells. A halo exchange is a message between a view of the sender's
+frame and a view of the receiver's frame. The two-step body is one DAG, and the schedule repeats it. The column
+mapping of the 3D Jacobi kernel is a schedule template written in the same form, and its derivation from the
+equation is unfinished.
+
+Form~(1) is the one a user writes first. Forms~(2) and (3) cover what a statement expresses badly, the
+dependencies between the block rows of a factorisation and the time loop of a stencil. Together the three cover the
+published Cerebras kernels of Section~\ref{sec:eval}. Section~\ref{sec:closure} takes the block DAG with homes as
+its input and treats the cut points, the trees and the coordinates as the decisions of the search.

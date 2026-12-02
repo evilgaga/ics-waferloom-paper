@@ -1,0 +1,88 @@
+% Section 2: Background and related work.  ICS format (ACM sigconf, 11 pages, no appendix).
+% Sources: baselines/README.md, baselines/SOURCES.txt (the baseline systems), compiler/csl_lint.py (DSR budget, queues,
+% the appliance-compiler rules), docs/color_ring_design.md, experiments/README_experiments.md §39.  No numbers beyond the
+% machine facts.  Bibliography keys live in paper/refs_draft.tex.
+% Style rules: paper/STYLE.md.
+
+\section{Background and related work}
+\label{sec:background}
+
+This section gives the facts of the machine that the design rests on, then places WaferLoom among four groups
+of prior work, hand-written kernels for the WSE, compilers for spatial architectures, equality saturation, and
+the design of reduction trees.
+
+\subsection{The wafer-scale engine}
+\label{sec:wse}
+
+The CS-3 holds one WSE-3, a wafer of PEs in a two-dimensional mesh. A PE is a core, 48\,KB of memory and a
+router. The memory of a PE bounds the blocks it holds and the code it runs, and a PE reads its neighbours
+only through messages.
+
+A message is a sequence of wavelets on a colour. A colour is a virtual channel of the fabric, and every router
+holds one route per colour in each of four switch positions. A route names the input side and the output sides
+of the router, so a colour floods a line or stops at a PE by its route alone. A control wavelet moves a router
+to its next switch position. Routes and colours are fixed at compile time. A PE receives a colour through one
+of six input queues. A queue feeds either a data task, a function that runs when a wavelet arrives, or a
+microthread, a hardware thread that streams the words of the queue into memory or into an arithmetic
+operation.
+
+The core computes on vectors through data structure descriptors (DSDs). A DSD names a vector in memory, as one
+dimension or as four, or a stream on the fabric, and a vector builtin such as \code{@fmacs} takes DSDs as its
+operands. The hardware holds the DSDs of a function in a bank of sixteen descriptor registers (DSRs). A
+one-dimensional DSD occupies one register and a four-dimensional one about four (a value inferred from the
+compiler's failures, and a probe package of batch6 measures it). This budget decides
+the form of a kernel, as a function with too many live descriptors fails in the machine compiler.
+
+CSL is the language of the PE program. A program is one file per class of PE with the colours, the queues
+and the problem sizes as compile-time parameters, and a layout file that places the programs on the grid and
+sets the routes. The SDK ships a simulator and the appliance ships the compiler of the machine. The two accept
+different programs. The machine compiler enforces the descriptor and memory budgets the simulator ignores,
+and WaferLoom targets the machine compiler and encodes the differences as lint rules
+(Section~\ref{sec:verify}). Every cycle count in this paper is the window between an on-chip timestamp at
+the start of a PE's kernel and one at its end, taken as the maximum over the PEs.
+
+\subsection{Related work}
+\label{sec:related}
+
+\paragraph{Hand-written kernels for the WSE.}
+The official \code{csl-examples} repository holds a right-looking Cholesky, a SUMMA GEMM and a GEMV on the
+\code{collectives\_2d} library, a hypersparse SpMV, and the 25-point stencil~\cite{csl-examples}. WaferLLM
+writes MeshGEMM and MeshGEMV for the WSE-3 and reduces with a two-phase allreduce of synchronous fabric adds in
+f16~\cite{waferllm}. CereSpMM holds one sparse tile per PE, broadcasts the dense operand down the columns and
+reduces along the rows~\cite{cerespmm}. The HLRS \code{cerebras-spmv} holds a row strip per PE, replicates the
+dense vector, and offers several encodings of the matrix~\cite{hlrs-spmv}. Shah et al.\ keep the dense operand stationary and stream
+the sparse one through router PEs~\cite{shah-spmm}. A community LU without pivoting exists for the
+simulator~\cite{sandoval-lu}. The Cerebras Labs SDK writes applications at the level of equations in
+Tungsten and places them with Paint, and its examples include the heat equation, Gray-Scott and the shallow
+water equations~\cite{tungsten}. Each of these kernels fixes its layout, its tree and its protocol in the
+source. Section~\ref{sec:members} shows that the sparse designs are members of one closure, and
+Section~\ref{sec:eval} runs every kernel with available code on the same machine and window as the generated
+code.
+
+\paragraph{Compilers and languages for spatial architectures.}
+Spatial is a language for accelerators on FPGAs and CGRAs with a design-space exploration over its
+parameters~\cite{spatial}. SpaDA compiles a stencil DSL to CSL~\cite{spada}, and the EPCC
+\code{wse-stencil} lowers the MLIR stencil dialect to CSL through xDSL and runs on the WSE-3 with one
+column of the domain per PE~\cite{wse-stencil}. csl++ adds structured coroutines to CSL and replaces the
+task round trips of a protocol with direct calls~\cite{cslpp}. Fabrica is an LLM agent that translates CUDA
+kernels to CSL and tunes them~\cite{fabrica}, and WaferTetris studies free mappings of workloads onto the
+wafer~\cite{wafertetris}. The stencil compilers take one fixed mapping and one fixed exchange. The agent
+takes a kernel, and its search is the agent's own. WaferLoom takes the equation, searches a closure of
+identities with a cost model calibrated on the machine, and emits CSL that five checks verify, for the sparse
+products, the factorisations and the stencils in one pipeline.
+
+\paragraph{Equality saturation.}
+An e-graph stores every term reachable by a set of rewrite rules and merges the terms the rules prove
+equal~\cite{egg}. egglog adds Datalog rules and a query language on top of it~\cite{egglog}. WaferLoom
+writes its six identities as egglog rules and uses the saturated e-graph for two things, the membership test
+of a published design and the definition of the search space (Section~\ref{sec:identities}).
+
+\paragraph{Reduction trees.}
+Luczynski et al.\ give near-optimal reduce and allreduce schedules for the WSE under a spatial cost
+model~\cite{hpdc24}, and the Bine trees improve the locality of a collective on a mesh~\cite{bine}. WaferLLM
+reduces with two trees that travel in opposite directions on a line~\cite{waferllm}. In WaferLoom these
+schedules are members of the closure, generated by the commutation of an add and the segment split
+(Section~\ref{sec:identities}), and the named families enter the tree search as starting points.
+
+The next section walks one SpMV through the seven stages of WaferLoom on the machine of
+Section~\ref{sec:wse}.

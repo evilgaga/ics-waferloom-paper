@@ -1,0 +1,96 @@
+% Section 3: Overview and running example.  ICS format (ACM sigconf, 11 pages, no appendix).
+% Numbers: every one is reproduced by paper/example_numbers.py and experiments/paper_example/spmm_2x2_32_N4_nnz;
+% cycle counts are values of the calibrated cost model (calib2).
+% Style rules (2026-11-27): affirmative sentences; short sentences, few subordinate clauses, no dashes; the overview
+% is three sentences of narrative; the running example is labelled with the stage numbers of Figure 1; design
+% principles live in sec_design_principles_notes.tex.
+
+\section{Overview}
+\label{sec:overview}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig/fig1_pipeline.pdf}
+  \caption{WaferLoom. The user writes an equation (left). \ai{The middle panel runs seven stages in the
+  numbered order, grouped into the front end (Section~\ref{sec:frontends}), the search (Section~\ref{sec:closure}) and the compiler (Section~\ref{sec:carriers}):} the block DAG \stg{1}, the identity-closure search \stg{2}, the calibrated cost model \stg{3}, mapping and
+  lowering \stg{4}, the choice of carrier \stg{5}, the generated tile kernels \stg{6}, and verification \stg{7}. Every arrow
+  passes through stage~\stg{7}. The output (right) is one package per design point. Its measured cycles flow back into
+  the constants of stage~\stg{3} (dashed). Shaded stages are decisions made by search or allocation.}
+  \label{fig:pipeline}
+\end{figure*}
+
+WaferLoom takes the user's statement of \emph{what} to compute, a linear-algebra or stencil equation on blocks,
+explores the space of implementations on the Cerebras CS-3 for a near-optimal design, and generates the code
+for it. The statement passes through a predefined pipeline of LLM-generated components (tile kernels and
+storage-format plugins) and a compiler, and comes out as an executable CSL program with the decomposition into
+blocks, the \term{home} of every block (the PE that stores it), the communication between the homes, the kernel of every tile, and a PE
+program whose size stays constant as the problem grows. Figure~\ref{fig:pipeline} shows this pipeline with its
+seven stages in execution order. The three input forms are the subject of Section~\ref{sec:frontends}. The
+closure search and the cost model (stages \stg{2} and \stg{3}) are Section~\ref{sec:closure}. Mapping, carriers and tile
+kernels (stages \stg{4} to \stg{6}) are Section~\ref{sec:carriers}. Verification (stage~\stg{7}) closes Section~\ref{sec:carriers}, and the measurements are
+Section~\ref{sec:eval}.
+
+\subsection{Running example}
+\label{sec:example}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig/fig2_example.pdf}
+  \caption{The running example, $C \mathrel{+}= A\,B$ with a sparse $A$ ($32{\times}32$, power-law rows, 133
+  nonzeros) and a $32{\times}4$ dense $B$ on a $2{\times}2$ PE grid, drawn stage by stage with the numbering of
+  Figure~\ref{fig:pipeline}. (1)~The block DAG: inputs at the bottom, one product per $A$ block at its owner, two
+  adds; red edges are the sends of the chain reduction. (2)~Three members of the one e-class with their model
+  cycles, and the cut that the search keeps. (3)~The cost terms of the kept schedule; they sum to 2,259 along the
+  critical path of PE$(0,0)$. (4)~The derived communication on the grid, its two colours, and the timeline of the
+  three steps. (5)~The unrolled carrier: the instruction list of PE$(1,0)$. (6)~The generated tile kernel. (7)~The
+  verification chain and the package. Cycle counts are values of the calibrated cost model.}
+  \label{fig:example}
+\end{figure*}
+
+Take the product $C[i,k] \mathrel{+}= A[i,j]\,B[j,k]$ ($i$ and $k$ index the rows and columns of the output $C$,
+$j$ is the reduced index) with $A$ sparse and $B$ a $32{\times}4$ dense matrix, on four PEs
+(Figure~\ref{fig:example}). Everything below is produced from this statement. Cycle counts are values of the
+cost model calibrated on CS-3 (Section~\ref{sec:cost}).
+
+\emph{Stage~\stg{1} (block DAG).} The front end takes the statement, the cut points of each index, the block
+coordinates of each tensor and the realisation of the reduction over $j$, and emits six block operations, four
+products at the owners of the blocks $A_{ij}$ (block row $i$, block column $j$ of $A$, stored at PE $(i,j)$) and
+two adds of the \term{partial} sums $P_{ij}$ (the sum of one group of the reduction) into the result at $(i,0)$
+(panel~1). The nonzero-weighted cut (rows $[0,11,32]$, columns $[0,18,32]$) balances the four blocks at 38, 32, 30
+and 33 nonzeros against 42, 43, 17 and 31 under the uniform cut.
+
+\emph{Stage~\stg{2} (closure search).} The \term{closure} is the set of programs reachable from the statement by
+the five identities of Section~\ref{sec:closure}, and membership checks on this instance accept the chain and
+binary reductions, the two-segment cast of the official SpMV benchmark and the SUMMA form, and reject a program
+that drops a column block. Panel~2 prices three members, the chain under the nonzero-weighted cut at 2,259 model
+cycles, the uniform cut at 2,591 and SUMMA at 4,934, so the kept \term{member} (the program of the closure that
+the search keeps) is the first, found by the \term{extractor}, the procedure that picks candidates from the
+closure by a dynamic program over (column range, PE rectangle).
+
+\emph{Stage~\stg{3} (cost).} Panel~3 lists the terms that make the 2,259. A product costs 58 cycles per stored
+nonzero (54 for the DSD setup of the vector kernel plus $N{=}4$, the number of columns of $B$, for the fused
+multiply-add), a word on a link half a cycle, an endpoint 5, a task post 5 and a step with a wait 40, and every
+constant is a value fitted on a CS-3 package (Section~\ref{sec:cost}).
+
+\emph{Stage~\stg{4} (mapping and lowering).} Owner computes turns the DAG into three steps (panel~4), each block
+row $B_j$ travels down its column from its home in row~0, and the partial $P_{i1}$ is sent to $P_{i0}$ (the
+partial of the same block row at column 0), where the add is fused into the receive as an \code{@fadds}. The
+\term{lowering}, the step that turns messages into fabric routes, assigns two colours, two input queues and
+segment routes, and all of this follows from the difference between the homes of operands and the homes of
+operations.
+
+\emph{Stage~\stg{5} (carrier).} The \term{package} of this example (the CSL program, its stores and its run
+script) uses the unrolled \term{carrier}, the program form that executes the schedule on a PE, and the
+straight-line program of PE$(1,0)$ (panel~5) reads receive $B_0$, wait, product, receive-and-add $P_{11}$, wait,
+end. The role carrier of Section~\ref{sec:carriers} keeps its code size constant in $n$ ($n$ is the matrix order)
+and takes over at the sizes of Section~\ref{sec:eval}.
+
+\emph{Stage~\stg{6} (tile kernel).} The \term{tile kernel}, the routine that runs one operation on one PE, comes
+for (statement, COO driver, dense operand) from one loop structure (panel~6), twelve lines of CSL with one
+\code{@fmacs} of length $N$ per stored nonzero. The same loop structure yields its numpy semantics on the packed
+store and its cost formula, the 58 cycles per nonzero of stage~\stg{3} (Section~\ref{sec:kernels}).
+
+\emph{Stage~\stg{7} (verification, package).} The numpy execution of the schedule matches LAPACK to
+$4.8\times10^{-7}$, the instruction-level executor reproduces the expected store to the same error, and the CSL
+lint accepts the package (panel~7). Every derivation of this section is one command of the artifact, and so are
+the Cholesky, LU and GEMM programs of Section~\ref{sec:eval}.

@@ -1,0 +1,50 @@
+% WaferLoom, ICS submission draft.  Overleaf project: compile with pdfLaTeX, main document main.tex.
+% acmart is on Overleaf; the review option prints line numbers, drop it for the camera-ready.
+\documentclass[sigconf,review,anonymous]{acmart}
+\usepackage{graphicx,amsmath,amssymb,microtype,booktabs,array,pifont,xcolor}
+% Stage numbers as in Figure 1: black circle, white digit (pifont \ding{182}..\ding{188} = 1..7).
+\newcommand{\stg}[1]{\raisebox{-0.5pt}{\ding{\numexpr181+#1\relax}}}
+% Typography of coined terms, functions and code (paper/STYLE.md rule 17).
+\newcommand{\term}[1]{\emph{#1}}
+\newcommand{\fn}[1]{\ensuremath{\mathit{#1}}}
+\newcommand{\code}[1]{\texttt{#1}}
+% \forai{...}: a note from Xulu to the AI editor; prints nothing.
+\newcommand{\forai}[1]{}
+% \ai{...}: text the AI editor changed in a passage Xulu had edited; blue in the draft, remove the wrapper on acceptance.
+\newcommand{\ai}[1]{\textcolor{blue}{#1}}
+% \todo{...}: a queued number or an open reference, red in the draft.
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\paragraphx}[1]{\paragraph{#1}}
+
+\copyrightyear{2027}
+\acmYear{2027}
+\setcopyright{none}
+\acmConference[ICS '27]{International Conference on Supercomputing}{2027}{}
+\acmBooktitle{International Conference on Supercomputing (ICS '27)}
+\acmDOI{}
+\acmISBN{}
+
+\begin{document}
+
+\title{WaferLoom: Hardware-Aware Search and Compilation of Static Block Dataflow for the Cerebras CS-3}
+
+\author{Anonymous Authors}
+\affiliation{\institution{Anonymous Institution}\country{}}
+
+\begin{abstract}
+\todo{Abstract: to be written from Section 1 once the Section 7 numbers are final.}
+\end{abstract}
+
+\maketitle
+
+\input{sec1_intro.tex}
+\input{sec2_background.tex}
+\input{sec3_overview.tex}
+\input{sec4_frontends.tex}
+\input{sec5_search.tex}
+\input{sec6_compiler.tex}
+\input{sec7_eval.tex}
+\input{sec8_conclusion.tex}
+\input{refs_draft.tex}
+
+\end{document}
