@@ -73,6 +73,7 @@ simulator numbers. The counts come from the batch2 to batch5 ledgers.
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{fig/fig7_speedup.pdf}
+  \Description{Bar chart of speedup over the strongest baseline per kernel}
   \caption{One bar per kernel: our best implementation against the strongest baseline of that kernel at the same
   precision, as baseline cycles over our cycles on a log axis. A bar above one is a win for the generated code.
   Colour names the baseline. Dots mark the three bars whose two sides are simulator counts (ours on the SDK
@@ -153,6 +154,7 @@ GEMV and 4.8\% on the stencil, so it is a per-kernel default.}
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig/fig6_scaling.pdf}
+  \Description{Cholesky speedup over the official kernel against matrix order}
   \caption{Cholesky against the official kernel over the matrix order $n$, as official cycles over generated cycles
   (batch2 for $n{=}64$ and $n{=}128$, batch2b for $n{=}256$). The ratio crosses one between $n{=}128$ and $n{=}256$.}
   \label{fig:scaling}
@@ -175,6 +177,7 @@ and 0.14 at $n{=}128$, because the generic tile kernel is the gap and its share 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig/fig8_search.pdf}
+  \Description{Gap between extracted and best enumerated point on five matrices}
   \caption{The extracted point against the best enumerated point on five matrices, as the relative gap in cycles on
   CS-3 (bars) and in the calibrated model (circles). The grey band is the larger of the two noise measures of the
   judgement rule, and hatching marks the three matrices whose counts are not measured yet.}
@@ -227,6 +230,7 @@ the silicon order.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig/fig9_model.pdf}
+  \Description{Model cycles against measured cycles on CS-3}
   \caption{Model cycles against CS-3 cycles for the ten sparse packages under the refit sparse constants and the
   nine dense points under the refit dense constants. The dashed lines are twice and half the model.}
   \label{fig:model}

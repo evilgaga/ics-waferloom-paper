@@ -11,6 +11,7 @@
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{fig/fig1_pipeline.pdf}
+  \Description{Pipeline diagram of the seven WaferLoom stages from equation to CSL}
   \caption{WaferLoom. The user writes an equation (left). \ai{The middle panel runs seven stages in the
   numbered order, grouped into the front end (Section~\ref{sec:frontends}), the search (Section~\ref{sec:closure}) and the compiler (Section~\ref{sec:carriers}):} the block DAG \stg{1}, the identity-closure search \stg{2}, the calibrated cost model \stg{3}, mapping and
   lowering \stg{4}, the choice of carrier \stg{5}, the generated tile kernels \stg{6}, and verification \stg{7}. Every arrow
@@ -36,6 +37,7 @@ Section~\ref{sec:eval}.
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{fig/fig2_example.pdf}
+  \Description{The running sparse example through the pipeline}
   \caption{The running example, $C \mathrel{+}= A\,B$ with a sparse $A$ ($32{\times}32$, power-law rows, 133
   nonzeros) and a $32{\times}4$ dense $B$ on a $2{\times}2$ PE grid, drawn stage by stage with the numbering of
   Figure~\ref{fig:pipeline}. (1)~The block DAG: inputs at the bottom, one product per $A$ block at its owner, two
