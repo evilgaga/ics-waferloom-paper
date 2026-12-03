@@ -10,15 +10,15 @@
 \section{\protect\ai{Block Dataflow Builder}}
 \label{sec:frontends}
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig/fig3_frontends.pdf}
-  \Description{The three input forms and the block DAG they lower to}
-  \caption{The three input forms (left), the block DAG with homes they lower to, drawn for the running example of
-  Section~\ref{sec:example} (middle), and the three properties of this DAG that the search and the lowering rest on
-  (right).}
-  \label{fig:frontends}
-\end{figure*}
+  \includegraphics[width=\columnwidth]{fig/fig3_mapping.pdf}
+  \Description{Two block DAGs of the running example placed on the two by two PE grid, with the messages between PEs}
+  \caption{\ai{Two block DAGs of Figure~\ref{fig:example} as computation and communication on the $2{\times}2$ PE grid:
+  (a)~the input DAG, whose homes and four messages the best member shares, and (b)~the output-stationary member with
+  eight messages.}}
+  \label{fig:mapping}
+\end{figure}
 
 \ai{The Block Dataflow Builder (stage~\stg{1} of Figure~\ref{fig:pipeline}) translates three input forms into a
 common representation: a \term{block DAG with homes}.}
@@ -51,7 +51,7 @@ and then describe its construction from each input form.}
 
 \wq{\subsection{The block DAG with homes}}
 \ai{The block DAG represents operations on data blocks and the dependencies between them. Together with the
-homes of the blocks, it determines the communication between PEs (Figure~\ref{fig:frontends}, middle).
+homes of the blocks, it determines the communication between PEs (Figure~\ref{fig:mapping}).
 Nodes are block operations; edges enforce dependencies caused by reads and writes, including in-place updates.}
 A block is one tile of a tensor. For a tensor $A$, the block $(A, i, j)$ is the
 tile in block row $i$ and block column $j$ (a vector has one coordinate, a partial carries its group number as a
@@ -71,7 +71,7 @@ decision of the search in Section~\ref{sec:closure}. The block coordinates of fo
 form~(2) are \ai{parameters of that search. The SUMMA and chain forms of the running example use different
 block coordinates and reduction groupings.}
 
-Three properties follow, and the rest of the paper rests on them (Figure~\ref{fig:frontends}, right). Every block
+Three properties follow, and the rest of the paper rests on them \ai{(Figure~\ref{fig:mapping})}. Every block
 has one home. An operation runs at the home of its output. A message exists exactly where the home of an operand
 differs from the home of the operation.
 \wq{In the running example, the product of $A_{ij}$ and $B_j$ runs at PE $(i, j)$, so $B_j$ travels down column $j$ from its home in row 0, and the partial result of PE $(i, 1)$ travels to PE $(i, 0)$ for the add. The user writes neither message: communication is a function of the homes.}
@@ -90,12 +90,12 @@ statement as an operand. The reduction is realized in two layers, a group layer 
 group accumulates into one partial, and a tree adds the partials into the output.
 \wq{The group size sets how much of the sum stays on one PE, and the tree sets how the partials meet.}
 The SUMMA form of
-Section~\ref{sec:example} is the single-group choice with the block $(B, j, k)$ placed at PE $(j, k)$.
+Section~\ref{sec:example} is the single-group choice with the block $(B, j, k)$ placed at PE $(j, k)$ \ai{(Figure~\ref{fig:mapping}b)}.
 
 % Q (wq): This sentence also links to Section~6. One self-contained alternative: ``Given its own coordinates, a PE can therefore evaluate which statements it executes at each level, which keeps the program size constant as the matrix grows.'' Which do you prefer?
 \ai{Form~(2) specifies a loop program and a placement family. Its block operations have affine loop bounds,
 which express the sequence of panels in a factorization.}
-\wq{Cholesky, for example, loops over the panel index $k$, factors the diagonal block, solves the blocks below it, and updates the trailing blocks (Figure~\ref{fig:frontends}, left).}
+\wq{Cholesky, for example, loops over the panel index $k$, factors the diagonal block, solves the blocks below it, and updates the trailing blocks (\ai{Figure~\ref{fig:pipeline}}, left).}
 \ai{Instantiating the loops for a given block count yields
 the DAG. For the supported recurrences, each statement's \term{level}, its position in the DAG's dependency
 order, has an affine expression in the loop variables. The \term{role carrier}

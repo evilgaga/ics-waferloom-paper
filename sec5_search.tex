@@ -65,7 +65,7 @@ and ends with the cost model that ranks them (\ref{sec:cost}).
 denotes the product of the submatrix $A[r_0{:}r_1,c_0{:}c_1]$ with the matching rows of the dense operand;
 the intervals exclude their upper bounds. The full ranges represent the user's statement. Equivalent terms can
 have different costs because their layouts and messages differ; Figure~\ref{fig:example} draws four such terms
-of the running example as block DAGs. Stage~\stg{2} uses the six rules in
+of the running example as block DAGs, and Figure~\ref{fig:mapping} the messages of two of them. Stage~\stg{2} uses the six rules in
 Table~\ref{tab:identities} to define these alternatives. I1 splits a column range at an interior \term{cut point}
 $m$, computes both subproducts, and adds their partials $p$ and $q$.} A split by I1
 with the two partials on different PEs is a column cut, and with both on one PE it is the pipelining of the
