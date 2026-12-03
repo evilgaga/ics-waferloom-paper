@@ -1,64 +1,48 @@
 % Section 1: Introduction.  ICS format (ACM sigconf, 11 pages, no appendix).
-% Sources of every number: experiments/README_experiments.md §36 (batch4 G1), paper/sec7_eval.tex Table 1 (batch2b rows).
-% Every cycle count is an on-chip count on one CS-3, 8x8 PEs, f32.  No model values in this section.
-% Style rules: paper/STYLE.md.  Rule 6 is relaxed for the one results sentence.
+% MERGED VERSION (2026-12-03): Xulu's original text, with the agreed updates merged in.
+%   \wq{...}  = new or changed text (purple).  Unmarked text is the original.
+%    = an open question for the authors (orange, prints in the draft).
+%   Not highlighted: US spelling (colour -> color), \sys for the name, and moving citations next to the cited item.
+%   Removed from the original: the closing roadmap paragraph (on request) and the standalone results paragraph
+%   (merged into contribution 4).  Removed text is kept in % comments where it was.
+% Sources of every number: experiments/README_experiments.md §36 (batch4 G1), paper/sec7_eval.tex Table 1 (batch2b rows);
+% adoption facts from the cited press releases and papers.
 
 \section{Introduction}
 \label{sec:intro}
 
-The Cerebras CS-3 holds one wafer-scale engine with about 900,000 processing elements (PEs). Each PE owns
-48\,KB of memory, a small core and a router. The routes of the fabric and its colours (the virtual channels of
-a router) are fixed before the run. A program for this machine is a set of CSL kernels, one per class of PE,
-and the user writes the routes, the queues, the message protocol and the arithmetic of every kernel by hand.
-The published designs for one product show what this costs. Four designs of the sparse product on the WSE
-exist, two of the sparse matrix-vector product (SpMV) and two of its matrix form
-(SpMM)~\cite{csl-examples,hlrs-spmv,cerespmm,shah-spmm}. They differ in the cut of the matrix into blocks, in
-the shape of the reduction tree, in the reordering of the matrix, and in the operand that stays resident on
-the PEs. Each was derived by hand for the matrices its designers had in mind. A user
-with a new matrix, a new grid or a new product starts again from an empty file.
+% P0 (new): adoption trend in industry, science and DOE.
+\wq{Wafer-scale computing has moved from an architectural curiosity to production infrastructure. In industry, OpenAI has agreed to deploy 750\,MW of Cerebras wafer-scale systems for inference~\cite{openai-cerebras}, and AWS is bringing them into its own data centers~\cite{cerebras-s1}. In science, wafer-scale codes for seismic processing~\cite{kaust-gb23} and molecular dynamics~\cite{santos-md} were Gordon Bell Prize finalists in 2023 and 2024, and Sandia, Lawrence Livermore, and Los Alamos share four CS-3 systems~\cite{sandia-kingfisher}. The Department of Energy has also signed an agreement with Cerebras~\cite{doe-mou} that covers software and programming models.}
 
-The four designs are members of one set. A product on block ranges admits six algebraic identities, a column
-split, a row split, the commutation of an add, a permutation, a transpose, and a segment split of the reduced
-vector. Each identity keeps the value of every output block. The programs reachable from the user's statement
-by these identities form a closure, and each published SpMV design is one member of it, reached by one or a
-few identities. The hardware prices the members. The price of a member is the sum of its tile kernels, its
-messages and its waits on the grid, and a cost model with constants fitted on packages run on the CS-3 puts
-the members in the order the silicon gives for the decisions this paper checks. The search for a design is a
-search in the closure under a calibrated model. This is the idea of WaferLoom.
+% P1 (original, extended): the machine, hand programming, the four sparse designs.
+% Original sentence replaced by the comparison above:
+%   They differ in the cut of the matrix into blocks, in the shape of the reduction tree, in the reordering of the
+%   matrix, and in the operand that stays resident on the PEs.
+The Cerebras CS-3\wq{~\cite{cerebras-cs3}} holds one wafer-scale engine \wq{(WSE-3)~\cite{cerebras-wse3}} with about 900,000 processing elements (PEs)\wq{, 44\,GB of on-chip memory, and 21\,PB/s of memory bandwidth}. Each PE owns 48\,KB of memory, a small core and a router. The routes of the fabric and its colors (the virtual channels of a router) are fixed before the run. A program for this machine is a set of \wq{kernels in the Cerebras Software Language (CSL)}, one per class of PE, and the user writes the routes, the queues, the message protocol and the arithmetic of every kernel by hand. The published designs for one product show what this costs. Four designs of the sparse product on the WSE exist, two of the sparse matrix-vector product (SpMV) and two of its matrix form (SpMM). \wq{They differ in two choices: how the operands are distributed across the PEs, and how partial results are reduced. The official SpMV~\cite{csl-examples} keeps the matrix resident, streams the vector past the PEs, and reduces with two chains that meet in the middle. The HLRS SpMV~\cite{hlrs-spmv} gives each PE a strip of rows and a full copy of the vector, and reduces along an east-west chain. CereSpMM~\cite{cerespmm} gives each PE one tile of the matrix, broadcasts the dense operand down the PE columns, and reduces along the PE rows. Shah et al.~\cite{shah-spmm} reverse the roles, keeping the dense operand resident and streaming the sparse matrix.} Each was derived by hand for the matrices its designers had in mind. \wq{A user with a new matrix, grid or product} starts again from an empty file.
 
-WaferLoom is a search and a compiler for static block dataflow on the CS-3. The user states what to compute
-in one of three forms, an index statement, a block recurrence or a stencil equation. A front end lowers each
-form to one block DAG with homes, a graph of operations on blocks together with the PE that stores each block.
-The search turns this DAG into an e-graph under the six identities, picks candidate members with an
-extractor (a dynamic program over column ranges and PE rectangles), and ranks the candidates with the
-calibrated cost model. The resource budgets of a PE, its descriptor registers, its memory, its input queues
-and its colours, enter the search as feasibility constraints, so the search ranks only members that fit on a
-PE. The compiler derives the messages of the kept member from the homes, lowers them to routes, colours and
-queues, and emits CSL through one of two carriers, an unrolled straight-line program per PE class or a role
-program of constant size driven by per-level descriptors. The tile kernel of every operation is generated from
-the statement, and one loop structure yields its CSL text, its numpy semantics and its cost formula. Five
-checks verify the package, from a numpy execution of the schedule to the expected store on the CS-3.
+% P1b (new): existing compilers, the question, and the definition of a correct design.
+\wq{Existing compilers for the WSE do not remove this burden. The stencil compilers~\cite{spada,wse-stencil} apply one fixed mapping, P3Z~\cite{p3z} handles only computations in which PEs do not depend on each other, and Fabrica~\cite{fabrica} tunes a kernel that someone has already written. None of them answers the question that matters: of all the correct designs for a computation, which one runs fastest on this machine? Here, a design is \emph{correct} if it computes every output block of the statement with the same value, up to reordering of floating-point additions.}
 
-This paper makes four contributions.
-(1)~Three front ends that state what to compute and lower to one block DAG with homes, so that placement,
-communication and kernels stay out of the input (Section~\ref{sec:frontends}).
-(2)~A search space defined as the closure of six identities on block ranges, a mechanical check that the
-published Cerebras designs are members of it, an extractor that picks candidates from the closure, and a
-cost model whose every constant has a source package on the CS-3 (Section~\ref{sec:closure}).
-(3)~A compiler that derives the communication from the homes, emits CSL through two carriers with the
-colour ring as a lowering of constant colour count, generates every tile kernel, and verifies the package in
-five stages (Section~\ref{sec:carriers}).
-(4)~An evaluation on a CS-3 against the official, the published and the community kernels, with a record of
-every search decision checked against silicon (Section~\ref{sec:eval}).
+% P1c (new): three challenges.
+\wq{Answering this question automatically raises three challenges. First, the space of correct designs is undefined. The published designs look unrelated, yet a search needs a space that covers them, admits only correct designs, and stays small enough to explore. Second, designs must be compared by their cost on the real chip. This cost depends on kernels, messages, contention, and waiting, and a design must also fit the registers, memory, queues, and colors of a PE, limits that the vendor's simulator does not fully enforce. Third, the chosen design must become a program that scales and is faithful to it. A straight-line program per PE runs out of memory for a Cholesky factorization of order 256 on an $8{\times}8$ grid, and in our runs one communication error passed every software check and appeared only on the hardware.}
 
-Three results carry the paper, all on-chip cycle counts on one CS-3 with an $8{\times}8$ PE grid (8 rows, 8 columns) in f32.
-The generated Cholesky at matrix order $n{=}256$ on the role carrier takes 813,996 cycles against 981,359 for
-the official \code{csl-examples} kernel on the same grid and timing window, a gain of 1.21$\times$ (batch2b).
-The generated SpMV on the $512^2$ power-law matrix plaw12 takes 7,238 cycles against 9,321 for the HLRS
-\code{cerebras-spmv} (batch2b), a gain of 1.29$\times$. The member the extractor picks beats the best member
-of an enumeration over trees, pipelining depths, orderings and cut rules by 11.7\% and 5.4\% on two synthetic
-$512^2$ matrices, with three identical runs per package (batch4, group G1).
+% P2 (original): the insight.
+\todo{Revisit this paragraph after Sections 2--7 are revised.} The four designs are members of one set. A product on block ranges admits six algebraic identities, a column split, a row split, the commutation of an add, a permutation, a transpose, and a segment split of the reduced vector. Each identity keeps the value of every output block. The programs reachable from the user's statement by these identities form a closure, and \wq{each of the four published designs} is one member of it~\cite{egg,egglog}, reached by one or a few identities.  The hardware prices the members. The price of a member is the sum of its tile kernels, its messages and its waits on the grid, and a cost model with constants fitted on packages run on the CS-3 puts the members in the order the silicon gives for the decisions this paper checks. The search for a design is a search in the closure under a calibrated model. This is the idea of \sys.
 
-Section~\ref{sec:background} gives the facts of the machine and the related work. Section~\ref{sec:overview}
-walks the running example through the seven stages. Sections~\ref{sec:frontends} to \ref{sec:carriers} are
-the design, Section~\ref{sec:eval} the silicon, and Section~\ref{sec:conclusion} the limits.
+% P3 (original): the system.
+\sys is a search and a compiler for static block dataflow on the CS-3. The user states what to compute in one of three forms, an index statement, a block recurrence or a stencil equation. A front end lowers each form to one block DAG with homes, a graph of operations on blocks together with the PE that stores each block. The search turns this DAG into an e-graph under the six identities, picks candidate members with an extractor (a dynamic program over column ranges and PE rectangles), and ranks the candidates with the calibrated cost model. The resource budgets of a PE, its descriptor registers, its memory, its input queues and its colors, enter the search as feasibility constraints, so the search ranks only members that fit on a PE. The compiler derives the messages of the kept member from the homes, lowers them to routes, colors and queues, and emits CSL through one of two carriers, an unrolled straight-line program per PE class or a role program of constant size driven by per-level descriptors. The tile kernel of every operation is generated from the statement, and one loop structure yields its CSL text, its numpy semantics and its cost formula. Five checks verify the package, from a numpy execution of the schedule to the expected store on the CS-3.
+
+% Contributions (original content, as a list; results merged into item 4).
+\todo{Revisit the contributions after Sections 2--7 are revised.} This paper makes four contributions:
+\begin{itemize}
+\item \wq{We design} three front ends that state what to compute and lower to one block DAG with homes, so that placement, communication and kernels stay out of the input (Section~\ref{sec:frontends}).
+\item \wq{We define} a search space as the closure of six identities on block ranges, \wq{check mechanically} that the published Cerebras designs are members of it, \wq{and pair} an extractor that picks candidates from the closure \wq{with} a cost model whose every constant has a source package on the CS-3 (Section~\ref{sec:closure}).
+\item \wq{We build} a compiler that derives the communication from the homes, emits CSL through two carriers with the color ring as a lowering of constant color count, generates every tile kernel, and verifies the package in five stages (Section~\ref{sec:carriers}).
+\item \wq{We evaluate \sys} on a CS-3 against the official, the published and the community kernels, with a record of every search decision checked against silicon (Section~\ref{sec:eval}). \wq{On one CS-3 with an $8{\times}8$ PE grid in f32, the generated Cholesky at matrix order $n{=}256$ runs 1.21$\times$ faster than the official kernel~\cite{csl-examples} (813,996 against 981,359 cycles), and the generated SpMV on the $512^2$ power-law matrix plaw12 runs 1.29$\times$ faster than the HLRS SpMV~\cite{hlrs-spmv} (7,238 against 9,321 cycles). The member that the extractor picks beats the best member of an enumeration over trees, pipelining depths, orderings and cut rules by 11.7\% and 5.4\% on two synthetic $512^2$ matrices.}
+\end{itemize}
+% Original results paragraph, now merged into item 4 above:
+%   Three results carry the paper, all on-chip cycle counts on one CS-3 with an 8x8 PE grid in f32. [...]
+%   (batch2b; batch4, group G1; three identical runs per package).
+% Original roadmap paragraph, removed on request:
+%   Section 2 gives the facts of the machine and the related work. Section 3 walks the running example through the
+%   seven stages. Sections 4 to 6 are the design, Section 7 the silicon, and Section 8 the limits.
