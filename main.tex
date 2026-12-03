@@ -1,6 +1,7 @@
 % WaferLoom, ICS submission draft.  Overleaf project: compile with pdfLaTeX, main document main.tex.
 % acmart is on Overleaf; the review option prints line numbers, drop it for the camera-ready.
 \documentclass[sigconf,review,anonymous]{acmart}
+\usepackage{xspace}
 \usepackage{graphicx,amsmath,microtype,booktabs,array,pifont,xcolor}
 % Stage numbers as in Figure 1: black circle, white digit (pifont \ding{182}..\ding{188} = 1..7).
 \newcommand{\stg}[1]{\raisebox{-0.5pt}{\ding{\numexpr181+#1\relax}}}
@@ -12,6 +13,13 @@
 \newcommand{\forai}[1]{}
 % \ai{...}: text the AI editor changed in a passage Xulu had edited; blue in the draft, remove the wrapper on acceptance.
 \newcommand{\ai}[1]{\textcolor{blue}{#1}}
+% \sys: the system name in its own typeface; change the style here and it changes everywhere.
+\newcommand{\sys}{\textsc{WaferLoom}\xspace}
+% \wq{...}: text revised on wq's request; purple in the draft, remove the wrapper on acceptance.
+\definecolor{wqpurple}{RGB}{120,40,170}
+\newcommand{\wq}[1]{{\color{wqpurple}#1}}
+% \wqq{...}: an open question for the authors; orange in the draft, delete once answered.
+\newcommand{\wqq}[1]{\textcolor{orange}{[Q: #1]}}
 % \todo{...}: a queued number or an open reference, red in the draft.
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 \newcommand{\paragraphx}[1]{\paragraph{#1}}
@@ -23,6 +31,10 @@
 \acmBooktitle{International Conference on Supercomputing (ICS '27)}
 \acmDOI{}
 \acmISBN{}
+
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
 
 \begin{document}
 
