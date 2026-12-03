@@ -18,7 +18,7 @@ code, where does it lose, and why (\ref{sec:eval-hand})? (2)~Does the closure se
 enumeration (\ref{sec:eval-search})? (3)~How accurate is the cost model (\ref{sec:eval-model})?}
 
 \paragraph{Setup.}
-Every number is a cycle count on one CS-3 with an $8{\times}8$ PE grid (8 rows, 8 columns) in f32, unless the row
+Every number is a cycle count on one CS-3 with an $8{\times}8$ PE grid (8 rows, 8 columns) in f32, unless the text
 says f16. The count is the on-chip timestamp window of the package, and the compute window for GEMV. Every package
 runs twice and the difference of the two runs is recorded as noise. The generated packages repeat cycle-exact, three
 runs of each SpMV package and two runs of the GEMM package gave identical counts (batch3 final report). The baselines
@@ -31,44 +31,34 @@ simulator numbers. The counts come from the batch2 to batch5 ledgers.
 \subsection{\ai{Performance against hand-written code}}
 \label{sec:eval-hand}
 
-\begin{table*}[t]
-  \caption{Generated code against hand-written code. Cycles on CS-3, $8{\times}8$ PEs, f32 unless stated, on-chip
-  timing window (GEMV compute window). $n$ is the matrix order, $N$ the number of columns of the dense operand, $Z$
-  the column depth per PE and $T$ the number of time steps. The ratio is baseline over ours, above one means the generated code is faster.
-  The last column names the package and the batch of the count.
-  The MeshGEMM rows come from the dedicated emitter of the MeshGEMM structure, the other GEMM rows from the generic
-  path of Section~\ref{sec:carriers}.}
+\begin{table}[t]
+  \caption{The kernels of the evaluation. The category is the input form of Section~\ref{sec:frontends} that
+  states the kernel, with the class of its operands; the last column names the part of WaferLoom that decided the
+  implementation measured in Figure~\ref{fig:speedup}, which carries the cycle counts.}
   \label{tab:main}
-  \scriptsize
+  \footnotesize
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}llrrr>{\raggedright\arraybackslash}p{0.35\textwidth}@{}}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\columnwidth}>{\raggedright\arraybackslash}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.50\columnwidth}@{}}
     \toprule
-    Kernel & Size, precision & Baseline cycles & Our cycles & Ratio & Package, batch \\
+    Kernel & Category & Source of the selected implementation \\
     \midrule
-    Cholesky & $n{=}64$ & official 32,595 & 68,444 & 0.48 & \code{chol\_generic\_cyclic\_8x8\_64\_tiles\_taskproto}, batch2 \\
-    Cholesky & $n{=}128$ & official 173,476 & 200,746 & 0.86 & \code{chol\_generic\_cyclic\_8x8\_128\_tiles\_taskproto}, batch2 \\
-    Cholesky & $n{=}256$ & official 981,359 & 813,996 & 1.21 & \code{role\_chol\_8x8\_256}, batch2b \\
-    GEMM & $n{=}64$ & official 28,582 & 25,173 & 1.14 & \code{gemm\_generic\_cyclic\_8x8\_64\_tiles}, batch3 \\
-    GEMM & $n{=}64$, f16 & WaferLLM 6,044 & 17,271 & 0.35 & \code{gemm\_generic\_cyclic\_8x8\_64\_tiles\_f16}, batch5 \\
-    GEMM & $n{=}128$ & official 144,952 & 218,569 & 0.66 & \code{role\_gemm\_8x8\_128\_stagger}, batch4 \\
-    GEMM & $n{=}128$, f16 & WaferLLM 19,032 & 134,586 & 0.14 & \code{gemm\_generic\_cyclic\_8x8\_128\_tiles\_f16}, batch5 \\
-    GEMM (MeshGEMM) & $n{=}64$, f16 & WaferLLM 6,043 & 6,217 & 0.97 & dedicated emitter, col1 \\
-    GEMM (MeshGEMM) & $n{=}128$, f16 & WaferLLM 19,032 & 18,534 & 1.03 & dedicated emitter, col1 \\
-    GEMM (MeshGEMM) & $n{=}4096$, $256^2$ PEs, f16 & WaferLLM 607,121 & 592,243 & 1.03 & dedicated emitter, col3 \\
-    GEMV & $64{\times}64$, f16 & official 1,639 & 392 & 4.18 & \code{gemv\_bine\_8x8\_64\_f16\_taskproto}, batch2 \\
-    GEMV & $64{\times}64$, f16 & WaferLLM 238.6 & 392 & 0.61 & same package \\
-    LU & $n{=}128$ & community 612,480 & 241,546 & 2.54 & \code{role\_lu\_8x8\_128\_v1}, batch2b; community LU, batch4 \\
-    SpMV & $512^2$, plaw12 & HLRS 9,321 & 7,238 & 1.29 & \code{spmv\_auto\_8x8\_512\_plaw12\_binary\_snake\_nnz}, batch2b \\
-    SpMV & $512^2$, d05 & HLRS 11,879 & 10,823 & 1.10 & \code{spmv\_auto\_8x8\_512\_d05\_binary\_snake\_nnz}, batch4 \\
-    SpMM & $512^2$, d05, $N{=}8$ & CereSpMM f16 104,416 & 21,618 & ref. & \code{spmm\_csr\_8x8\_512\_d05\_N8\_binary}, batch2b \\
-    SpMM & $512^2$, d05, $N{=}8$, f16 & CereSpMM 104,416 & 13,106 & ref. & \code{spmm\_csr\_8x8\_512\_d05\_N8\_binary\_f16}, batch4 \\
-    TRSM & $n{=}64$ & none on the WSE & 40,184 & & \code{trsm\_8x8\_64\_seg}, batch4b \\
-    SDDMM & $n{=}256$, $K{=}64$, plaw12 & none on the WSE & 166,126 & & \code{stmt\_sddmm\_8x8\_256\_plaw12\_K64}, batch4b \\
-    SpGEMM (block) & $n{=}256$, plaw12 & none on the WSE & 74,225 & & \code{stmt\_spgemm\_8x8\_256\_plaw12}, batch4b \\
-    3D stencil (column) & $Z{=}64$, $T{=}10$ & EPCC 14,210 (25-point) & 10,564 & 1.35 & \code{stencil\_col\_8x8\_Z64\_T10}, batch2b; wse-stencil, batch4 \\
+    Cholesky & Block recurrence, dense factorization & Schedule search over block size, placement and 2D or 2.5D layering under the calibrated model; carrier by memory feasibility (unrolled where the program fits a PE, role program otherwise); generated tile kernels \\
+    LU & Block recurrence, dense factorization & Same search; unrolled and role carriers; generated tile kernels \\
+    TRSM & Block recurrence, dense triangular solve & Same search; generated tile kernels \\
+    GEMM & Block recurrence, dense product & Same search; role program with the two-axis stagger where the unrolled program does not fit \\
+    \addlinespace
+    GEMM (MeshGEMM) & Index statement, dense product & MeshGEMM structure, a member of the closure (k-split identities); dedicated emitter \\
+    GEMV & Index statement, dense reduction & Reduction-tree search over bracketings and placements \\
+    SpMV & Index statement, sparse product & Extractor over the identity closure: nonzero-balanced cut, nnz-snake reordering, reduction tree, tile format per block \\
+    SpMM & Index statement, sparse product & Statement front end with generated statement kernels; nonzero-balanced cut \\
+    SDDMM & Index statement, sparse product & Statement front end with generated statement kernels; nonzero-balanced cut \\
+    SpGEMM (block) & Index statement, sparse product & Statement front end with generated statement kernels; nonzero-balanced cut \\
+    \addlinespace
+    3D Jacobi & Stencil equation, structured grid & Column mapping (one depth column per PE), streamed halos \\
+    Heat, Gray-Scott, SWE & Stencil equation, structured grid & Two-dimensional tiles; tile-kernel form (one-dimensional sweep) chosen under the DSR budget \\
     \bottomrule
   \end{tabular}
-\end{table*}
+\end{table}
 
 \begin{figure*}[t]
   \centering
@@ -78,19 +68,24 @@ simulator numbers. The counts come from the batch2 to batch5 ledgers.
   precision, as baseline cycles over our cycles on a log axis. A bar above one is a win for the generated code.
   Colour names the baseline. Dots mark the three bars whose two sides are simulator counts (ours on the SDK
   simulator, Tungsten's on its own), hatching marks a bar with a side that is not measured yet, and a dashed outline is a comparison whose
-  counts are queued (SpMM against CereSpMM, allreduce against CereBench). Every row behind the bars is in
-  Table~\ref{tab:main}, and the size dependence is Section~\ref{sec:eval-size}.}
+  counts are queued (SpMM against CereSpMM, allreduce against CereBench). Above each bar are the ratio and the two
+  cycle counts, ours over the baseline's. The size dependence is Section~\ref{sec:eval-size}.}
   \label{fig:speedup}
 \end{figure*}
 
-\ai{Table~\ref{tab:main} holds every comparison and Figure~\ref{fig:speedup} one bar per kernel, our best
-implementation against the strongest baseline of that kernel. The generated code wins on Cholesky against the
-official kernel (1.21$\times$), on LU (2.54$\times$), on SpMV against HLRS (1.29$\times$ on plaw12, 1.10$\times$ on d05, the figure shows
-the first) and on the 3D column stencil (1.35$\times$). On GEMM the strongest baseline is WaferLLM, and our
+\ai{Table~\ref{tab:main} lists the kernels and what decided each implementation; Figure~\ref{fig:speedup} gives
+the cycles, one bar per kernel, our best implementation against the strongest baseline of that kernel. The
+generated code wins on Cholesky against the official kernel (813,996 against 981,359 cycles at $n{=}256$,
+1.21$\times$), on LU (241,546 against 612,480 at $n{=}128$, 2.54$\times$), on SpMV against HLRS (7,238 against 9,321
+on plaw12, 1.29$\times$, and 10,823 against 11,879 on d05, 1.10$\times$; the figure shows the first) and on the 3D
+column stencil (1.35$\times$). On GEMM the strongest baseline is WaferLLM, and our
 best GEMM, the MeshGEMM structure from the closure on its dedicated emitter, stands at 1.03$\times$ at
-$4096^3$ on $256^2$ PEs and within 3\% at the two small sizes, while the generic path with the generated tile
-kernels is at 0.35 (Table~\ref{tab:main}). On GEMV the strongest baseline is again WaferLLM and the generated code
-loses at 0.61, against 4.18$\times$ over the official kernel. The three equation stencils compile under the register budget of Section~\ref{sec:kernels}, one-dimensional
+$4096^3$ on $256^2$ PEs (592,243 against 607,121 cycles) and within 3\% at the two small sizes in f16 (6,217
+against 6,043 at $n{=}64$, 18,534 against 19,032 at $n{=}128$), while the generic path with the generated tile
+kernels is at 0.35 (17,271 against 6,044 at $n{=}64$). In f32 against the official GEMM the generic path wins at
+$n{=}64$, 25,173 against 28,582 cycles (1.14$\times$). On GEMV ($64{\times}64$, f16) the strongest baseline is again
+WaferLLM and the generated code loses at 0.61 (392 against 238.6 cycles), against 4.18$\times$ over the official
+kernel (1,639). The three equation stencils compile under the register budget of Section~\ref{sec:kernels}, one-dimensional
 descriptors throughout, and they lose to the Tungsten programs at the configurations of the Tungsten test suite.
 On the SDK simulator, heat on $4{\times}6$ PEs with $2{\times}2$ tiles over 30 steps takes 26,610 cycles against
 7,724, Gray-Scott on $2{\times}2$ PEs with $4{\times}4$ tiles over 10 steps 25,525 against 15,816, and SWE on
@@ -101,8 +96,12 @@ where the Tungsten program does one exchange and one compute per step, and at th
 dominate. The model priced the same gap before the runs (about 3$\times$ at these configurations). Fusing the
 phases of a step into one exchange is the lowering that closes it, and it is unbuilt. The one-dimensional sweep of
 Section~\ref{sec:kernels} is faster than the row-by-row form on the same simulator at $8{\times}8$ tiles, by 1.72,
-1.53 and 1.30$\times$ (16,447 against 28,277, 61,101 against 93,621, 38,026 against 49,571 over ten steps). TRSM, SDDMM and the block SpGEMM lack a hand-written counterpart on the WSE, so their rows show that
-the front end expresses them and the package runs, and the paper makes a performance claim for neither. The 3D
+1.53 and 1.30$\times$ (16,447 against 28,277, 61,101 against 93,621, 38,026 against 49,571 over ten steps). TRSM, SDDMM and the block SpGEMM lack a hand-written counterpart on the WSE, so their packages show that
+the front end expresses them and the package runs, and the paper makes a performance claim for none of them:
+TRSM at $n{=}64$ takes 40,184 cycles, SDDMM at $n{=}256$ with $K{=}64$ on plaw12 166,126, and the block SpGEMM at
+$n{=}256$ on plaw12 74,225 (batch4b). SpMM on d05 with $N{=}8$ takes 21,618 cycles in f32 and 13,106 in f16,
+against 104,416 for CereSpMM in f16; the two sides do not yet run the same matrix and $N$, so the figure keeps the
+comparison as a queued slot. The 3D
 Jacobi column mapping at $Z{=}64$ ($Z$ is the column depth per PE) takes 10,564 cycles for ten steps against
 14,210 for the EPCC generator with 25 points (batch2b, batch4).}
 
@@ -142,8 +141,8 @@ fused receive is the lowering that closes the carrier part, and it is unbuilt.}
 two sizes where both link (78,048 against 68,444 at $n{=}64$, 230,814 against 200,746 at $n{=}128$, batch2b), and
 the segment carrier is the slowest of the three, 97,566 on Cholesky at $n{=}64$ (batch4b). The two-axis stagger of
 Section~\ref{sec:carriers} makes the role GEMM correct (errors of order $10^{-6}$ at $2{\times}2$ and $8{\times}8$,
-batch4 G2) at 31,191 cycles against 25,173 for the unrolled carrier at $n{=}64$, and its $n{=}128$ build is the
-GEMM row at 218,569. The three lowering switches ran as A/B pairs on Cholesky at $n{=}128$ (batch2). DSD hoisting
+batch4 G2) at 31,191 cycles against 25,173 for the unrolled carrier at $n{=}64$, and its $n{=}128$ build takes
+218,569 cycles. The three lowering switches ran as A/B pairs on Cholesky at $n{=}128$ (batch2). DSD hoisting
 saves 3.0\%, pass-through routing 2.4\%, and the direct segment protocol is neutral on Cholesky, costs 12\% on
 GEMV and 4.8\% on the stencil, so it is a per-kernel default.}
 
@@ -165,11 +164,13 @@ schedule works on $8{\times}8$ blocks and sends one panel per level, so a PE wai
 tiles. The profiled builds put the waiting at 70\% of a PE's time at $n{=}64$ and 72\% at $n{=}128$, and the tile
 operations at 17\% and 21\% (batch4 G3). The official kernel is a rank-one update with one message per step, so it
 keeps every PE busy on one column at a time, and its message count grows with $n$. The share of the tiles grows with
-$n$ on our side, so the ratio climbs from 0.48 at $n{=}64$ to 0.86 at $n{=}128$ and 1.21 at $n{=}256$, where the
-role carrier links and the unrolled carrier is out of memory. GEMM has the same shape in the table, 1.14 at
-$n{=}64$ on the unrolled carrier and 0.66 at $n{=}128$ on the role carrier, and the second point is the carrier
-and not the size (Section~\ref{sec:eval-hand}). The f16 rows against WaferLLM move the other way, 0.35 at $n{=}64$
-and 0.14 at $n{=}128$, because the generic tile kernel is the gap and its share grows with $n$.}
+$n$ on our side, so the ratio climbs from 0.48 at $n{=}64$ (68,444 against 32,595 cycles) to 0.86 at $n{=}128$
+(200,746 against 173,476) and 1.21 at $n{=}256$ (813,996 against 981,359), where the role carrier links and the
+unrolled carrier is out of memory. GEMM in f32 against the official kernel takes 25,173 against 28,582 cycles at
+$n{=}64$ on the unrolled carrier (1.14$\times$) and 218,569 against 144,952 at $n{=}128$ on the role carrier (0.66),
+and the second point is the carrier and not the size (Section~\ref{sec:eval-hand}). The generic f16 GEMM against
+WaferLLM moves the other way, 17,271 against 6,044 cycles at $n{=}64$ (0.35) and 134,586 against 19,032 at
+$n{=}128$ (0.14), because the generic tile kernel is the gap and its share grows with $n$.}
 
 \subsection{The search claim}
 \label{sec:eval-search}
