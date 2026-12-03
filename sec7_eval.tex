@@ -32,30 +32,31 @@ simulator numbers. The counts come from the batch2 to batch5 ledgers.
 \label{sec:eval-hand}
 
 \begin{table}[t]
-  \caption{The kernels of the evaluation. The category is the input form of Section~\ref{sec:frontends} that
-  states the kernel, with the class of its operands; the last column names the part of WaferLoom that decided the
-  implementation measured in Figure~\ref{fig:speedup}, which carries the cycle counts.}
+  \caption{The workloads of the evaluation and the baseline of each. \emph{Class}: a kernel is one operation, an
+  application a time-stepped program of several coupled operations. \emph{Operands}: dense, sparse with a
+  data-dependent nonzero pattern, or a structured grid. \emph{Dependence}: the shape of the block DAG, a chain of
+  panels with a critical path, independent products summed over $k$, a reduction to one vector, or time steps over a
+  grid. \emph{State of the art}: the strongest published implementation on the WSE, the baseline of
+  Figure~\ref{fig:speedup}.}
   \label{tab:main}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\columnwidth}>{\raggedright\arraybackslash}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.50\columnwidth}@{}}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.15\columnwidth}>{\raggedright\arraybackslash}p{0.17\columnwidth}>{\raggedright\arraybackslash}p{0.16\columnwidth}>{\raggedright\arraybackslash}p{0.22\columnwidth}@{}}
     \toprule
-    Kernel & Category & Source of the selected implementation \\
+    Class & Name & Operands & Dependence & State of the art \\
     \midrule
-    Cholesky & Block recurrence, dense factorization & Schedule search over block size, placement and 2D or 2.5D layering under the calibrated model; carrier by memory feasibility (unrolled where the program fits a PE, role program otherwise); generated tile kernels \\
-    LU & Block recurrence, dense factorization & Same search; unrolled and role carriers; generated tile kernels \\
-    TRSM & Block recurrence, dense triangular solve & Same search; generated tile kernels \\
-    GEMM & Block recurrence, dense product & Same search; role program with the two-axis stagger where the unrolled program does not fit \\
-    \addlinespace
-    GEMM (MeshGEMM) & Index statement, dense product & MeshGEMM structure, a member of the closure (k-split identities); dedicated emitter \\
-    GEMV & Index statement, dense reduction & Reduction-tree search over bracketings and placements \\
-    SpMV & Index statement, sparse product & Extractor over the identity closure: nonzero-balanced cut, nnz-snake reordering, reduction tree, tile format per block \\
-    SpMM & Index statement, sparse product & Statement front end with generated statement kernels; nonzero-balanced cut \\
-    SDDMM & Index statement, sparse product & Statement front end with generated statement kernels; nonzero-balanced cut \\
-    SpGEMM (block) & Index statement, sparse product & Statement front end with generated statement kernels; nonzero-balanced cut \\
-    \addlinespace
-    3D Jacobi & Stencil equation, structured grid & Column mapping (one depth column per PE), streamed halos \\
-    Heat, Gray-Scott, SWE & Stencil equation, structured grid & Two-dimensional tiles; tile-kernel form (one-dimensional sweep) chosen under the DSR budget \\
+    Kernel & Cholesky & Dense & Panel chain & csl-examples~\cite{csl-examples} \\
+           & LU & Dense & Panel chain & Sandoval~\cite{sandoval-lu} \\
+           & GEMM & Dense & Sum over $k$ & WaferLLM MeshGEMM~\cite{waferllm} \\
+           & GEMV & Dense & Reduction & WaferLLM MeshGEMV~\cite{waferllm} \\
+           & SpMV & Sparse & Reduction & HLRS cerebras-spmv~\cite{hlrs-spmv} \\
+           & SpMM & Sparse, dense & Reduction & CereSpMM~\cite{cerespmm} \\
+           & SDDMM & Sparse (sampled), dense & Independent per nonzero & Shah et al.~\cite{shah-spmm} \\
+           & 3D Jacobi & Grid & Time steps & EPCC wse-stencil~\cite{wse-stencil} \\
+    \midrule
+    Application & Heat & Grid, one field & Time steps & Tungsten~\cite{tungsten} \\
+           & Gray-Scott & Grid, two fields & Time steps & Tungsten~\cite{tungsten} \\
+           & SWE & Grid, three fields & Time steps & Tungsten~\cite{tungsten} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -96,12 +97,10 @@ where the Tungsten program does one exchange and one compute per step, and at th
 dominate. The model priced the same gap before the runs (about 3$\times$ at these configurations). Fusing the
 phases of a step into one exchange is the lowering that closes it, and it is unbuilt. The one-dimensional sweep of
 Section~\ref{sec:kernels} is faster than the row-by-row form on the same simulator at $8{\times}8$ tiles, by 1.72,
-1.53 and 1.30$\times$ (16,447 against 28,277, 61,101 against 93,621, 38,026 against 49,571 over ten steps). TRSM, SDDMM and the block SpGEMM lack a hand-written counterpart on the WSE, so their packages show that
-the front end expresses them and the package runs, and the paper makes a performance claim for none of them:
-TRSM at $n{=}64$ takes 40,184 cycles, SDDMM at $n{=}256$ with $K{=}64$ on plaw12 166,126, and the block SpGEMM at
-$n{=}256$ on plaw12 74,225 (batch4b). SpMM on d05 with $N{=}8$ takes 21,618 cycles in f32 and 13,106 in f16,
-against 104,416 for CereSpMM in f16; the two sides do not yet run the same matrix and $N$, so the figure keeps the
-comparison as a queued slot. The 3D
+1.53 and 1.30$\times$ (16,447 against 28,277, 61,101 against 93,621, 38,026 against 49,571 over ten steps). SDDMM at $n{=}256$ with $K{=}64$ on plaw12 takes 166,126 cycles (batch4b); its baseline is the
+implementation of Shah et al.~\cite{shah-spmm}, whose run is queued. SpMM on d05 with $N{=}8$ takes 21,618 cycles in
+f32 and 13,106 in f16, against 104,416 for CereSpMM in f16; the two sides do not yet run the same matrix and $N$, so
+the figure keeps the comparison as a queued slot. The 3D
 Jacobi column mapping at $Z{=}64$ ($Z$ is the column depth per PE) takes 10,564 cycles for ten steps against
 14,210 for the EPCC generator with 25 points (batch2b, batch4).}
 
