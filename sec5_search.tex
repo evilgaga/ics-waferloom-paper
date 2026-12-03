@@ -64,7 +64,8 @@ and ends with the cost model that ranks them (\ref{sec:cost}).
 \ai{The block DAG of a sparse product can be expressed as a term. The term $\mathrm{blk}(r_0,r_1,c_0,c_1)$
 denotes the product of the submatrix $A[r_0{:}r_1,c_0{:}c_1]$ with the matching rows of the dense operand;
 the intervals exclude their upper bounds. The full ranges represent the user's statement. Equivalent terms can
-have different costs because their layouts and messages differ. Stage~\stg{2} uses the six rules in
+have different costs because their layouts and messages differ; Figure~\ref{fig:example} draws four such terms
+of the running example as block DAGs. Stage~\stg{2} uses the six rules in
 Table~\ref{tab:identities} to define these alternatives. I1 splits a column range at an interior \term{cut point}
 $m$, computes both subproducts, and adds their partials $p$ and $q$.} A split by I1
 with the two partials on different PEs is a column cut, and with both on one PE it is the pipelining of the
@@ -169,7 +170,7 @@ The simulation is an event list over the steps of the schedule. A PE starts an o
 inputs are present. A send is posted on the source, pays the endpoint cost, advances one hop per hop latency,
 holds each link of its route for the words times the per-word time, and completes with a post at the destination.
 A PE that waits for a receive in a step pays SEG after the data lands. A streamed operand starts its kernel when its head is in and
-ends it after its tail. The result is the finishing time of the last PE. Panel~3 of Figure~\ref{fig:example}
+ends it after its tail. The result is the finishing time of the last PE. \ai{Stage~\stg{3} of Section~\ref{sec:example}}
 lists the terms along one such path.
 
 \ai{CS-3 measurements calibrate the model and test its rankings. The \term{lean} constants are used for dense

@@ -1,5 +1,6 @@
 % Section 3: Overview and running example.  ICS format (ACM sigconf, 11 pages, no appendix).
 % Numbers: every one is reproduced by paper/example_numbers.py and experiments/paper_example/spmm_2x2_32_N4_nnz;
+% the five cycle counts of Figure 2 (2,591 / 2,259 / 2,601 / 2,317 / 4,934) are printed by paper/make_fig2.py;
 % cycle counts are values of the calibrated cost model (calib2).
 % Style rules (2026-11-27): affirmative sentences; short sentences, few subordinate clauses, no dashes; the overview
 % is three sentences of narrative; the running example is labelled with the stage numbers of Figure 1; design
@@ -35,20 +36,17 @@ Section~\ref{sec:eval}.
 \subsection{Running example}
 \label{sec:example}
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig/fig2_example.pdf}
-  \Description{The running sparse example through the pipeline}
-  \caption{The running example, $C \mathrel{+}= A\,B$ with a sparse $A$ ($32{\times}32$, power-law rows, 133
-  nonzeros) and a $32{\times}4$ dense $B$ on a $2{\times}2$ PE grid, drawn stage by stage with the numbering of
-  Figure~\ref{fig:pipeline}. (1)~The block DAG: inputs at the bottom, one product per $A$ block at its owner, two
-  adds; red edges are the sends of the chain reduction. (2)~Three members of the one e-class with their model
-  cycles, and the cut that the search keeps. (3)~The cost terms of the kept schedule; they sum to 2,259 along the
-  critical path of PE$(0,0)$. (4)~The derived communication on the grid, its two colours, and the timeline of the
-  three steps. (5)~The unrolled carrier: the instruction list of PE$(1,0)$. (6)~The generated tile kernel. (7)~The
-  verification chain and the package. Cycle counts are values of the calibrated cost model.}
+  \includegraphics[width=\columnwidth]{fig/fig2_example.pdf}
+  \Description{The block DAG of the running sparse example and four equivalent block DAGs reached by the identity search}
+  \caption{\ai{One block DAG (top) and four equivalent block DAGs that the identity search reaches from it
+  (below), for $C \mathrel{+}= A\,B$ with a sparse $32{\times}32$ $A$ and a $32{\times}4$ dense $B$ on
+  $2{\times}2$ PEs. Members (a) and (c) keep the shape of the DAG and change its blocks. Members (b) and (d)
+  change the shape. Each comes with its layout (the sparsity pattern of $A$ with its cuts, and $B$). The
+  calibrated cost model ranks~(a) best.}}
   \label{fig:example}
-\end{figure*}
+\end{figure}
 
 Take the product $C[i,k] \mathrel{+}= A[i,j]\,B[j,k]$ ($i$ and $k$ index the rows and columns of the output $C$,
 $j$ is the reduced index) with $A$ sparse and $B$ a $32{\times}4$ dense matrix, on four PEs
@@ -59,23 +57,25 @@ cost model calibrated on CS-3 (Section~\ref{sec:cost}).
 coordinates of each tensor and the realisation of the reduction over $j$, and emits six block operations, four
 products at the owners of the blocks $A_{ij}$ (block row $i$, block column $j$ of $A$, stored at PE $(i,j)$) and
 two adds of the \term{partial} sums $P_{ij}$ (the sum of one group of the reduction) into the result at $(i,0)$
-(panel~1). The nonzero-weighted cut (rows $[0,11,32]$, columns $[0,18,32]$) balances the four blocks at 38, 32, 30
-and 33 nonzeros against 42, 43, 17 and 31 under the uniform cut.
+\ai{(Figure~\ref{fig:example}, top, under the uniform cut)}. The nonzero-weighted cut (rows $[0,11,32]$, columns $[0,18,32]$) balances the four blocks at 38, 32, 30
+and 33 nonzeros against 42, 43, 17 and 31 under the uniform cut \ai{(member~(a) of the figure)}.
 
 \emph{Stage~\stg{2} (closure search).} The \term{closure} is the set of programs reachable from the statement by
-the five identities of Section~\ref{sec:closure}, and membership checks on this instance accept the chain and
+the \ai{six} identities of Section~\ref{sec:closure}, and membership checks on this instance accept the chain and
 binary reductions, the two-segment cast of the official SpMV benchmark and the SUMMA form, and reject a program
-that drops a column block. Panel~2 prices three members, the chain under the nonzero-weighted cut at 2,259 model
-cycles, the uniform cut at 2,591 and SUMMA at 4,934, so the kept \term{member} (the program of the closure that
-the search keeps) is the first, found by the \term{extractor}, the procedure that picks candidates from the
+that drops a column block. \ai{The lower part of Figure~\ref{fig:example} draws four members as block DAGs and
+prices them, the nonzero-weighted cut~(a) at 2,259 model cycles against 2,591 for the input, the two-segment
+operand~(b) at 2,601, the reordered matrix~(c) at 2,317 and SUMMA~(d) at 4,934,} so the kept \term{member} (the
+program of the closure that the search keeps) is \ai{(a)}, found by the \term{extractor}, the procedure that picks candidates from the
 closure by a dynamic program over (column range, PE rectangle).
 
-\emph{Stage~\stg{3} (cost).} Panel~3 lists the terms that make the 2,259. A product costs 58 cycles per stored
+\emph{Stage~\stg{3} (cost).} \ai{The 2,259 cycles of the kept member are the sum of the following terms along
+its critical path, that of PE$(0,0)$.} A product costs 58 cycles per stored
 nonzero (54 for the DSD setup of the vector kernel plus $N{=}4$, the number of columns of $B$, for the fused
 multiply-add), a word on a link half a cycle, an endpoint 5, a task post 5 and a step with a wait 40, and every
 constant is a value fitted on a CS-3 package (Section~\ref{sec:cost}).
 
-\emph{Stage~\stg{4} (mapping and lowering).} Owner computes turns the DAG into three steps (panel~4), each block
+\emph{Stage~\stg{4} (mapping and lowering).} Owner computes turns the DAG into three steps, each block
 row $B_j$ travels down its column from its home in row~0, and the partial $P_{i1}$ is sent to $P_{i0}$ (the
 partial of the same block row at column 0), where the add is fused into the receive as an \code{@fadds}. The
 \term{lowering}, the step that turns messages into fabric routes, assigns two colours, two input queues and
@@ -84,16 +84,16 @@ operations.
 
 \emph{Stage~\stg{5} (carrier).} The \term{package} of this example (the CSL program, its stores and its run
 script) uses the unrolled \term{carrier}, the program form that executes the schedule on a PE, and the
-straight-line program of PE$(1,0)$ (panel~5) reads receive $B_0$, wait, product, receive-and-add $P_{11}$, wait,
+straight-line program of PE$(1,0)$ reads receive $B_0$, wait, product, receive-and-add $P_{11}$, wait,
 end. The role carrier of Section~\ref{sec:carriers} keeps its code size constant in $n$ ($n$ is the matrix order)
 and takes over at the sizes of Section~\ref{sec:eval}.
 
 \emph{Stage~\stg{6} (tile kernel).} The \term{tile kernel}, the routine that runs one operation on one PE, comes
-for (statement, COO driver, dense operand) from one loop structure (panel~6), twelve lines of CSL with one
+for (statement, COO driver, dense operand) from one loop structure, twelve lines of CSL with one
 \code{@fmacs} of length $N$ per stored nonzero. The same loop structure yields its numpy semantics on the packed
 store and its cost formula, the 58 cycles per nonzero of stage~\stg{3} (Section~\ref{sec:kernels}).
 
 \emph{Stage~\stg{7} (verification, package).} The numpy execution of the schedule matches LAPACK to
 $4.8\times10^{-7}$, the instruction-level executor reproduces the expected store to the same error, and the CSL
-lint accepts the package (panel~7). Every derivation of this section is one command of the artifact, and so are
+lint accepts the package. Every derivation of this section is one command of the artifact, and so are
 the Cholesky, LU and GEMM programs of Section~\ref{sec:eval}.

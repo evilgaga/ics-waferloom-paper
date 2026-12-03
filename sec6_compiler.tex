@@ -26,7 +26,7 @@ subsections describe communication, carriers, tile kernels and verification in t
 If an operand is remote, the scheduler groups consumers of the same block version into row and column
 multicasts. When the source and destination share neither coordinate, an intermediate PE on the source's row
 forwards the block along the destination's column. A reduction edge requires communication when its two partials
-have different homes (panel~4 of Figure~\ref{fig:example}).}
+have different homes (stage~\stg{4} of Section~\ref{sec:example}).}
 
 \ai{Stage~\stg{4} lowers messages to routes, colours and queues. A \term{colour} is a virtual channel of the
 fabric; a router stores one route per colour in each of four switch positions. WaferLoom supports four lowerings:
@@ -59,7 +59,7 @@ works for small problems and for the A/B tests of the emitter switches. The role
 whose straight-line program would exceed the memory of a PE.
 
 The unrolled carrier is a straight-line list of receives, sends, kernel calls, waits and an end, in the order
-of the schedule (panel~5 of Figure~\ref{fig:example}). A \term{PE class} is the set of PEs with the same list
+of the schedule \ai{(stage~\stg{5} of Section~\ref{sec:example})}. A \term{PE class} is the set of PEs with the same list
 and the same queue map, and the emitter writes one code file per class. Three emitter switches, \code{H}
 (hoisted descriptors), \code{S} (pass-through routes) and \code{D} (the direct completion protocol), select
 between the generated form and the form of the hand-written kernels, and Section~\ref{sec:eval} reports their
@@ -107,7 +107,7 @@ is the first sparse operand, and its \term{driver format} says how the tile is p
 walked. The loop walks the driver's nonzeros and binds its row, its column and its value, and every other
 operand is addressed by the bound indices. The body is one vector multiply-add over the row length when the
 free dense index lies in the output, a scalar dot loop when that index is reduced, and a scalar multiply-add
-otherwise (panel~6 of Figure~\ref{fig:example}).
+otherwise \ai{(stage~\stg{6} of Section~\ref{sec:example})}.
 
 \ai{A storage-format \term{plugin} implements four methods: tile packing, CSL header decoding, CSL nonzero
 traversal, and the corresponding Python traversal. The statement generator uses this interface to build kernels
@@ -127,8 +127,7 @@ executes it with an asynchronous fabric driver. It detects accesses to a slot wh
 The lint checks the CSL text against the facts learned on the hardware runs, among them the queue and colour
 budgets. The run on CS-3 compares the final store with the expected store of the schedule. The mirror models
 the fabric above the hardware's landing layer, and the misplacement of received words that
-Section~\ref{sec:eval} reports lies below that layer, so silicon found it and the mirror passed (panel~7 of
-Figure~\ref{fig:example}).
+Section~\ref{sec:eval} reports lies below that layer, so silicon found it and the mirror passed.
 
 \ai{Section~\ref{sec:eval} compares the generated programs with hand-written implementations, evaluates carrier
 and lowering choices, and tests the cost model against hardware measurements.}
