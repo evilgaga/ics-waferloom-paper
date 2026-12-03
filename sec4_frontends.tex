@@ -5,7 +5,7 @@
 % Style rules: paper/STYLE.md.  Shortened 2026-11-30 (Xulu): the section introduces inputs and the block DAG; the table
 % carries the lists; the pages go to Sections 5 and 6.
 
-\section{Front ends}
+\section{\protect\ai{Block Dataflow Builder}}
 \label{sec:frontends}
 
 \begin{figure*}[t]
@@ -18,14 +18,13 @@
   \label{fig:frontends}
 \end{figure*}
 
-Stage~\stg{1} of Figure~\ref{fig:pipeline} turns the user's statement into a block DAG. The user's input takes
-one of three forms. (1)~An index statement covers the data-parallel kernels. (2)~A block recurrence covers the
-factorisations. (3)~A stencil equation covers the time-stepped applications. Each form states what to compute.
-Table~\ref{tab:frontends} lists the decisions it carries, the kernels it covers in the evaluation, and kernels the
-form expresses that we leave untested. The block DAG is the data form that the search of Section~\ref{sec:closure}
-and the lowering of Section~\ref{sec:carriers} work on. It describes the division of the input data into blocks, the
-operations on the blocks, and the PE that holds each block. This section first defines the \term{block DAG with homes},
-then shows how each input form lowers to it, and closes with the reason for these three forms.
+\ai{The Block Dataflow Builder (stage~\stg{1} of Figure~\ref{fig:pipeline}) translates three input forms into a
+common representation: a \term{block DAG with homes}. Index statements describe data-parallel kernels, block
+recurrences describe factorisations, and stencil equations describe time-stepped applications. Each form specifies
+the computation and exposes the mapping choices listed in Table~\ref{tab:frontends}. The resulting DAG records the
+data blocks, the operations on them, and the PE that owns each block. It is the shared input to the Identity Search
+Engine (Section~\ref{sec:closure}) and the CSL Code Generator (Section~\ref{sec:carriers}). We define the DAG
+and then describe its construction from each input form.}
 
 \begin{table}[t]
   \caption{The three input forms. Each lowers to the block DAG with homes. The last column lists kernels the form
@@ -47,31 +46,32 @@ then shows how each input form lowers to it, and closes with the reason for thes
 \end{table}
 
 \paragraph{The block DAG with homes.}
-A computation on the WSE is described by three things, the data blocks, the operations on them, and the messages
-between PEs. The block DAG is the form that carries all three. It is a graph whose nodes are operations on blocks
-(the tiles of the tensors) and whose edges are the blocks that one operation produces and another consumes
-(Figure~\ref{fig:frontends}, middle). A block is one tile of a tensor. For a tensor $A$, the block $(A, i, j)$ is the
+\ai{The block DAG represents operations on data blocks and the dependencies between them. Together with the
+homes of the blocks, it determines the communication between PEs (Figure~\ref{fig:frontends}, middle).
+Nodes are block operations; edges enforce dependencies caused by reads and writes, including in-place updates.}
+A block is one tile of a tensor. For a tensor $A$, the block $(A, i, j)$ is the
 tile in block row $i$ and block column $j$ (a vector has one coordinate, a partial carries its group number as a
 third). An operation has a name, its input blocks and its output blocks. The name selects a tile kernel in
-stage~\stg{6} and a numpy semantics in stage~\stg{7}. The dependencies between operations follow from the reads and
-writes of the blocks.
+stage~\stg{6} and \ai{its NumPy semantics} in stage~\stg{7}.
 
-A function $\fn{home}$ decides the PE that stores each block, written as a pair (row, column) on the grid of
-$h{\times}w$ PEs ($h$ rows, $w$ columns). The user names a \term{placement family}, a named rule from block coordinates to PEs, or supplies a function, and the front
-end applies it to the block coordinates. The home is where the host loads an input block before the run and where
+\ai{The function $\fn{home}$ maps each block to its owner, a PE identified by its row and column on an
+$h{\times}w$ grid. The builder obtains this mapping from a \term{placement family}, a rule from block coordinates
+to PEs, or from a user-supplied function.} The home is where the host loads an input block before the run and where
 it reads an output block after the run. A block stays at its home for the whole run. A copy of it on another PE is
 the payload of a message and lives in a receive buffer. The home stays unique. The home function is itself a
 decision of the search in Section~\ref{sec:closure}. The block coordinates of form~(1) and the placement family of
-form~(2) are its knobs, and the SUMMA form of the running example differs from the chain form only in them.
+form~(2) are \ai{parameters of that search. The SUMMA and chain forms of the running example use different
+block coordinates and reduction groupings.}
 
 Three properties follow, and the rest of the paper rests on them (Figure~\ref{fig:frontends}, right). Every block
 has one home. An operation runs at the home of its output. A message exists exactly where the home of an operand
 differs from the home of the operation. 
 
 \paragraph{How the input forms lower.}
-Form~(1) is an enumeration. This form works for the kernels whose iteration space is a product of index ranges,
-the sparse and dense products of Table~\ref{tab:frontends}. It consists of the statement, the cut points of each
-index, the block coordinates of each tensor, and the realisation of the reduction. Each combination of block indices
+\ai{For form~(1), the builder enumerates combinations of block indices. This construction covers the sparse and
+dense products in Table~\ref{tab:frontends}, whose iteration spaces are products of index ranges.
+The input specifies the statement, cut points for each index, block coordinates for each tensor, and the reduction
+structure.} Each combination of block indices
 names its blocks. A combination emits an operation when every sparse block in it holds a nonzero.
 This one rule prunes block sparsity in every statement. For SpMV and
 SpMM the pruning acts on the operands. For SDDMM it acts on the output, as the sparse output pattern enters the
@@ -79,21 +79,22 @@ statement as an operand. The reduction is realised in two layers, a group layer 
 group accumulates into one partial, and a tree adds the partials into the output. The SUMMA form of
 Section~\ref{sec:example} is the single-group choice with the block $(B, j, k)$ placed at PE $(j, k)$.
 
-Form~(2) is a loop program. This form works for the factorisations, where the block rows depend on one another
-through a sequence of panels. It consists of the loop program and a placement family. Its statements are block
-operations with affine loop bounds. Cholesky, LU, TRSM and
-GEMM take a few lines each. Instantiating the loops for the block count yields the DAG. The \term{level} of each statement, its position in the dependency order of the DAG,
-is an affine formula in the loop variables, and the \term{role carrier} of Section~\ref{sec:carriers}, the program form
-whose size stays constant in the problem size, evaluates that formula on each PE with the PE coordinates fixed.
+\ai{Form~(2) specifies a loop program and a placement family. Its block operations have affine loop bounds,
+which express the sequence of panels in a factorisation. Instantiating the loops for a given block count yields
+the DAG. For the supported recurrences, each statement's \term{level}, its position in the DAG's dependency
+order, has an affine expression in the loop variables. The \term{role carrier}
+of Section~\ref{sec:carriers} evaluates this expression on each PE with its coordinates fixed. Its loop structure
+does not grow with the problem size; its descriptors and data storage can.}
 
 Form~(3) is a small specification. This form works for the time-stepped applications on a grid. It consists of the
 fields, the radius, the boundary condition and the phases of a two-step body. A \term{phase} exchanges the \term{halo} of some
-fields, the border cells a neighbour reads, and runs one update. A tile is a \term{frame}, the tile together with its \term{ghost ring}, the border that holds the neighbours' cells. A halo exchange is a message between a view of the sender's
+fields, the border cells a neighbour reads, and runs one update. \ai{A \term{frame} contains a tile and its
+\term{ghost ring}, the storage for neighbouring cells.} A halo exchange is a message between a view of the sender's
 frame and a view of the receiver's frame. The two-step body is one DAG, and the schedule repeats it. The column
 mapping of the 3D Jacobi kernel is a schedule template written in the same form, and its derivation from the
 equation is unfinished.
 
-Form~(1) is the one a user writes first. Forms~(2) and (3) cover what a statement expresses badly, the
-dependencies between the block rows of a factorisation and the time loop of a stencil. Together the three cover the
-published Cerebras kernels of Section~\ref{sec:eval}. Section~\ref{sec:closure} takes the block DAG with homes as
-its input and treats the cut points, the trees and the coordinates as the decisions of the search.
+\ai{The three forms make different dependencies explicit. Index statements express products and reductions,
+block recurrences express dependencies across factorisation panels, and stencil equations express repeated
+updates and halo exchanges. All three construct the same block DAG with homes. The search engine then explores
+the supported cuts, reduction trees and placements (Section~\ref{sec:closure}).}
