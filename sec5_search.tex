@@ -117,17 +117,6 @@ implementation before the search could price and select them.}
 \subsection{Extraction}
 \label{sec:extract}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{fig/fig4_cost.pdf}
-  \Description{Timeline of a sender and a receiver PE with the cost terms}
-  \caption{The cost terms of the model on the timeline of a sender PE and a receiver PE across two steps. The
-  sender posts its send after its tile work. The link is held by another message first (contention), then carries
-  the words at the per-word time, with the endpoint cost at both ends. The receiver waits, pays SEG once the data
-  is in, and runs the add fused into the receive for one task post.}
-  \label{fig:cost}
-\end{figure*}
-
 \ai{Stage~\stg{2} extracts candidates for sparse products, whose costs depend on the nonzero pattern, and
 stage~\stg{3} ranks them with the calibrated model. Extraction has three parts: candidate cut points, a dynamic
 program using a cheaper cost \term{proxy}, and a set of candidates obtained by perturbing the proxy's constants.
@@ -157,6 +146,15 @@ described next.}
 \subsection{The calibrated cost model}
 \label{sec:cost}
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig/fig4_cost.pdf}
+  \Description{Timelines of the four PEs of the running example with the four messages between them and the cost terms}
+  \caption{\ai{The cost model simulates the schedule of Figure~\ref{fig:mapping}a, here for the best member, on one
+  timeline per PE; the cost of the schedule is the time at which the last PE finishes.}}
+  \label{fig:cost}
+\end{figure}
+
 The cost model is a simulation of the block DAG on the grid. Its job is to rank the members of the closure. It
 consists of a timeline per PE, a timeline per directed link, a timeline per receive port, and nine cost terms
 (Figure~\ref{fig:cost}). The terms are (1)~the tile cycles of each operation, from the cost formula of the
@@ -170,7 +168,9 @@ The simulation is an event list over the steps of the schedule. A PE starts an o
 inputs are present. A send is posted on the source, pays the endpoint cost, advances one hop per hop latency,
 holds each link of its route for the words times the per-word time, and completes with a post at the destination.
 A PE that waits for a receive in a step pays SEG after the data lands. A streamed operand starts its kernel when its head is in and
-ends it after its tail. The result is the finishing time of the last PE. \ai{Stage~\stg{3} of Section~\ref{sec:example}}
+ends it after its tail. The result is the finishing time of the last PE. \ai{Figure~\ref{fig:cost} draws this simulation
+for the best member of the running example: $P_{01}$ arrives while PE$(0,0)$ still runs its product, so PE$(0,0)$
+pays only SEG, and PE$(1,0)$ idles until $P_{11}$ is in.} \ai{Stage~\stg{3} of Section~\ref{sec:example}}
 lists the terms along one such path.
 
 \ai{CS-3 measurements calibrate the model and test its rankings. The \term{lean} constants are used for dense
