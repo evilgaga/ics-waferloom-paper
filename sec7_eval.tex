@@ -61,81 +61,73 @@ simulator numbers. The counts come from the batch2 to batch5 ledgers.
   \end{tabular}
 \end{table}
 
-\begin{table*}[t]
-  \caption{Cycles of the generated code against the baseline of Table~\ref{tab:main} for every configuration.
-  Speedup is baseline cycles over our cycles; above one the generated code is faster. Kernels run on CS-3 with an
-  $8{\times}8$ PE grid unless the configuration names another grid ($16^2$, $256^2$); the applications run on the
-  SDK simulator on both sides. $n$ is the matrix order, $N$ the columns of the dense operand, $Z$ the column depth
-  per PE, $t$ the tile edge and $T$ the time steps. The geometric mean is given where every configuration of a
-  workload is measured. $^\dagger$baseline count not yet re-measured on this machine. $^\S$structure-specific
-  emitter of the MeshGEMM structure and of its in-layer-circulation 2.5D form. An empty cell is a run in
-  progress.}
+\begin{table}[t]
+  \caption{\ai{Cycles of the generated code against the baselines of Table~\ref{tab:main}. Speedup is baseline cycles
+  over ours.}}
   \label{tab:results}
   \footnotesize
-  \setlength{\tabcolsep}{3.5pt}
-  \begin{minipage}[t]{0.49\textwidth}\centering
-  \begin{tabular}{@{}llrrr@{}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lllrrr@{}}
     \toprule
-    Workload & Configuration & Baseline & Ours & Speedup \\
+    Workload & PEs & Input & Baseline & Ours & Speedup \\
     \midrule
-    Cholesky & $n{=}64$ & 32,595 & 60,745 & 0.54 \\
-             & $n{=}128$ & 173,476 & 173,592 & 1.00 \\
-             & $n{=}256$ & 981,359 & 821,621 & 1.19 \\
-             & geo.\ mean & & & 0.86 \\
+    Cholesky   & $8{\times}8$ & $n{=}64$                   & 32,595 & 60,745 & 0.54 \\
+               & $8{\times}8$ & $n{=}128$                  & 173,476 & 173,592 & 1.00 \\
+               & $8{\times}8$ & $n{=}256$                  & 981,359 & 821,621 & 1.19 \\
+               &              & geo.\ mean                 &  &  & 0.86 \\
     \addlinespace
-    LU & $n{=}64$ & & & \\
-       & $n{=}128$ & 612,480$^\dagger$ & 196,778 & 3.11 \\
-       & $n{=}256$ & & & \\
+    LU         & $8{\times}8$ & $n{=}64$                   &  &  &  \\
+               & $8{\times}8$ & $n{=}128$                  & 612,480$^\dagger$ & 196,778 & 3.11 \\
+               & $8{\times}8$ & $n{=}256$                  &  &  &  \\
     \addlinespace
-    GEMM (f16) & $n{=}64$ & 6,043 & 6,217$^\S$ & 0.97 \\
-               & $n{=}128$ & 19,032 & 18,534$^\S$ & 1.03 \\
-               & $n{=}4096$, $256^2$ & 607,121 & 425,994$^\S$ & 1.43 \\
-               & geo.\ mean & & & 1.12 \\
+    GEMM (f16) & $8{\times}8$ & $n{=}64$                   & 6,043 & 6,217$^\S$ & 0.97 \\
+               & $8{\times}8$ & $n{=}128$                  & 19,032 & 18,534$^\S$ & 1.03 \\
+               & $256{\times}256$ & $n{=}4096$                 & 607,121 & 425,994$^\S$ & 1.43 \\
+               &              & geo.\ mean                 &  &  & 1.12 \\
     \addlinespace
-    GEMV (f16) & $64{\times}64$ & 238.6 & 392 & 0.61 \\
-               & $256{\times}256$ & & & \\
-               & $256{\times}256$, $16^2$ & & & \\
+    GEMV (f16) & $8{\times}8$ & $64{\times}64$             & 238.6 & 392 & 0.61 \\
+               & $8{\times}8$ & $256{\times}256$           &  &  &  \\
+               & $16{\times}16$ & $256{\times}256$           &  &  &  \\
     \addlinespace
-    3D Jacobi & $Z{=}32$, $T{=}10$ & & & \\
-              & $Z{=}64$, $T{=}10$ & 14,210$^\dagger$ & 10,564 & 1.35 \\
-              & $Z{=}128$, $T{=}10$ & & & \\
+    SpMV       & $8{\times}8$ & $512^2$, plaw12            & 9,321 & 7,238 & 1.29 \\
+               & $8{\times}8$ & $512^2$, d05               & 11,879 & 10,823 & 1.10 \\
+               & $8{\times}8$ & $512^2$, R-MAT             &  &  &  \\
+               & $8{\times}8$ & west0497                   &  &  &  \\
+               & $8{\times}8$ & dwt\_512                   &  &  &  \\
+               & $4{\times}4$ & $256^2$ plaw12             &  &  &  \\
+               & $16{\times}16$ & $1024^2$ plaw12            &  &  &  \\
+    \addlinespace
+    SpMM (f16) & $8{\times}8$ & d05, $N{=}8$               &  &  &  \\
+               & $8{\times}8$ & d05, $N{=}32$              &  &  &  \\
+               & $8{\times}8$ & plaw12, $N{=}8$            &  &  &  \\
+               & $8{\times}8$ & plaw12, $N{=}32$           &  &  &  \\
+    \addlinespace
+    SDDMM      & $8{\times}8$ & $256^2$ plaw12, $K{=}64$   &  &  &  \\
+               & $8{\times}8$ & $256^2$ d05, $K{=}64$      &  &  &  \\
+    \addlinespace
+    3D Jacobi  & $8{\times}8$ & $Z{=}32$, $T{=}10$         &  &  &  \\
+               & $8{\times}8$ & $Z{=}64$, $T{=}10$         & 14,210$^\dagger$ & 10,564 & 1.35 \\
+               & $8{\times}8$ & $Z{=}128$, $T{=}10$        &  &  &  \\
+    \midrule
+    Heat       & $4{\times}6$ & $t{=}2$, $T{=}30$          & 7,724 & 26,610 & 0.29 \\
+               & $8{\times}8$ & $t{=}4$, $T{=}30$          &  &  &  \\
+               & $8{\times}8$ & $t{=}8$, $T{=}30$          &  &  &  \\
+    Gray-Scott & $2{\times}2$ & $t{=}4$, $T{=}10$          & 15,816 & 25,525 & 0.62 \\
+               & $4{\times}4$ & $t{=}4$, $T{=}10$          &  &  &  \\
+               & $4{\times}4$ & $t{=}8$, $T{=}10$          &  &  &  \\
+    SWE        & $8{\times}8$ & $t{=}1$, $T{=}50$          & 24,522 & 156,256 & 0.16 \\
+               & $2{\times}2$ & $t{=}4$, $T{=}50$          &  &  &  \\
+               & $8{\times}8$ & $t{=}4$, $T{=}50$          &  &  &  \\
     \bottomrule
-  \end{tabular}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.49\textwidth}\centering
-  \begin{tabular}{@{}llrrr@{}}
-    \toprule
-    Workload & Configuration & Baseline & Ours & Speedup \\
-    \midrule
-    SpMV & $512^2$, plaw12 & 9,321 & 7,238 & 1.29 \\
-         & $512^2$, d05 & 11,879 & 10,823 & 1.10 \\
-         & $512^2$, R-MAT & & & \\
-         & west0497 & & & \\
-         & dwt\_512 & & & \\
-         & $256^2$ plaw12, $4^2$ & & & \\
-         & $1024^2$ plaw12, $16^2$ & & & \\
-    \addlinespace
-    SpMM (f16) & d05, $N{=}8$ & & & \\
-               & d05, $N{=}32$ & & & \\
-               & plaw12, $N{=}8$ & & & \\
-               & plaw12, $N{=}32$ & & & \\
-    \addlinespace
-    SDDMM & $256^2$ plaw12, $K{=}64$ & & & \\
-          & $256^2$ d05, $K{=}64$ & & & \\
-    \midrule
-    Heat & $4{\times}6$, $t{=}2$, $T{=}30$ & 7,724 & 26,610 & 0.29 \\
-         & $8^2$, $t{=}4$, $T{=}30$ & & & \\
-         & $8^2$, $t{=}8$, $T{=}30$ & & & \\
-    Gray-Scott & $2^2$, $t{=}4$, $T{=}10$ & 15,816 & 25,525 & 0.62 \\
-               & $4^2$, $t{=}4$, $T{=}10$ & & & \\
-               & $4^2$, $t{=}8$, $T{=}10$ & & & \\
-    SWE & $8^2$, $t{=}1$, $T{=}50$ & 24,522 & 156,256 & 0.16 \\
-        & $2^2$, $t{=}4$, $T{=}50$ & & & \\
-        & $8^2$, $t{=}4$, $T{=}50$ & & & \\
-    \bottomrule
-  \end{tabular}
-  \end{minipage}
-\end{table*}
+  \end{tabular*}
+
+  \smallskip
+  \raggedright
+  \ai{PEs: the PE grid. $n$: matrix order. $N$: columns of the dense operand. $Z$: column
+  depth per PE. $t$: tile edge. $T$: time steps. Applications: SDK simulator on both sides. $^\dagger$Baseline not
+  yet re-measured on this machine. $^\S$Structure-specific emitter of the MeshGEMM structure and of its 2.5D form.
+  Empty cell: run in progress.}
+\end{table}
 
 \ai{Table~\ref{tab:main} lists the workloads and the baseline of each; Table~\ref{tab:results} gives the cycles
 of every configuration. The generated code matches the official Cholesky at $n{=}128$ and wins at $n{=}256$, and it wins on LU, on SpMV against HLRS on both
