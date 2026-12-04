@@ -44,7 +44,9 @@
 \affiliation{\institution{Anonymous Institution}\country{}}
 
 \begin{abstract}
-\todo{Abstract: to be written from Section 1 once the Section 7 numbers are final.}
+% \todo{Abstract: to be written from Section 1 once the Section 7 numbers are final.}
+
+\wq{A program for the Cerebras CS-3 is written by hand: for each class of processing element (PE), the user writes the routes, the queues, the message protocol and the arithmetic. The published designs for a single operation, the sparse product, differ in how they distribute operands and reduce partial results, and each was derived by hand for particular matrices. We present WaferLoom, a search and a compiler for static block dataflow on the CS-3 that asks which of the correct designs for a computation runs fastest on the machine. The user writes an index statement, a block recurrence or a stencil equation. Each lowers to a block DAG in which every block has a home PE, and all communication is derived from the homes. Six algebraic identities on block ranges define a closure of equivalent programs, and a mechanical check confirms that the four published sparse-product designs are members of it. An extractor picks candidates from the closure, and a cost model calibrated on CS-3 runs ranks those that fit the register, memory, queue and colour budgets of a PE. The compiler lowers the selected member to routes and colours, emits CSL through a role program of constant code size, generates every tile kernel, and verifies the package in five stages.} \textcolor{red}{add pending results}
 \end{abstract}
 
 \maketitle
