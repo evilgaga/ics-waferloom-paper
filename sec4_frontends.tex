@@ -7,27 +7,27 @@
 % Open questions remain in comments marked "% Q (wq):".
 % Use subsections instead of run-in paragraph heads, and US spelling as in the Overleaf revision.
 
-\section{\protect\ai{Block Dataflow Builder}}
+\section{Block Dataflow Builder}
 \label{sec:frontends}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig/fig3_mapping.pdf}
   \Description{Two block DAGs of the running example placed on the two by two PE grid, with the messages between PEs}
-  \caption{\ai{Two block DAGs of Figure~\ref{fig:example} as computation and communication on the $2{\times}2$ PE grid:
+  \caption{Two block DAGs of Figure~\ref{fig:example} as computation and communication on the $2{\times}2$ PE grid:
   (a)~the input DAG, whose homes and four messages the best member shares, and (b)~the output-stationary member with
-  eight messages.}}
+  eight messages.}
   \label{fig:mapping}
 \end{figure}
 
-\ai{The Block Dataflow Builder (stage~\stg{1} of Figure~\ref{fig:pipeline}) translates three input forms into a
-common representation: a \term{block DAG with homes}.}
+The Block Dataflow Builder (stage~\stg{1} of Figure~\ref{fig:pipeline}) translates three input forms into a
+common representation: a \term{block DAG with homes}.
 \wq{Users describe different kernels in different ways: a sparse or dense product is a sum over index ranges, a factorization is a sequence of block updates that depend on earlier panels, and a stencil application is a time loop over a grid. \sys therefore gives each class its own input form.}
-\ai{Index statements describe data-parallel kernels, block
+Index statements describe data-parallel kernels, block
 recurrences describe factorizations, and stencil equations describe time-stepped applications. Each form specifies
 the computation and exposes the mapping choices listed in Table~\ref{tab:frontends}. The resulting DAG records the
 data blocks, the operations on them, and the PE that owns each block. We define the DAG
-and then describe its construction from each input form.}
+and then describe its construction from each input form.
 % The opening hand-off to Sections 5 and 6 is omitted as requested in the Overleaf revision.
 
 \begin{table}[t]
@@ -50,37 +50,37 @@ and then describe its construction from each input form.}
 \end{table}
 
 \wq{\subsection{The block DAG with homes}}
-\ai{The block DAG represents operations on data blocks and the dependencies between them. Together with the
+The block DAG represents operations on data blocks and the dependencies between them. Together with the
 homes of the blocks, it determines the communication between PEs (Figure~\ref{fig:mapping}).
-Nodes are block operations; edges enforce dependencies caused by reads and writes, including in-place updates.}
+Nodes are block operations; edges enforce dependencies caused by reads and writes, including in-place updates.
 A block is one tile of a tensor. For a tensor $A$, the block $(A, i, j)$ is the
 tile in block row $i$ and block column $j$ (a vector has one coordinate, a partial carries its group number as a
 third). An operation has a name, its input blocks and its output blocks. The name selects a tile kernel in
-stage~\stg{6} and \ai{its NumPy semantics} in stage~\stg{7}.
+stage~\stg{6} and its NumPy semantics in stage~\stg{7}.
 
 % Q (wq): This sentence links to Section~5. You said the relationships between sections should go into the overview. Move it there, or keep it here?
 \wq{On the WSE, every block must live in the 48\,KB memory of some PE, so the DAG also records where.}
-\ai{The function $\fn{home}$ maps each block to its owner, a PE identified by its row and column on an
+The function $\fn{home}$ maps each block to its owner, a PE identified by its row and column on an
 $h{\times}w$ grid. The builder obtains this mapping from a \term{placement family}, a rule from block coordinates
-to PEs, or from a user-supplied function.}
+to PEs, or from a user-supplied function.
 \wq{In the running example, $\fn{home}(A_{ij}) = (i, j)$ and $\fn{home}(B_j) = (0, j)$.}
 The home is where the host loads an input block before the run and where
 it reads an output block after the run. A block stays at its home for the whole run. A copy of it on another PE is
 the payload of a message and lives in a receive buffer. The home stays unique. The home function is itself a
 decision of the search in Section~\ref{sec:closure}. The block coordinates of form~(1) and the placement family of
-form~(2) are \ai{parameters of that search. The SUMMA and chain forms of the running example use different
-block coordinates and reduction groupings (panels b and a of Figure~\ref{fig:mapping}).}
+form~(2) are parameters of that search. The SUMMA and chain forms of the running example use different
+block coordinates and reduction groupings (panels b and a of Figure~\ref{fig:mapping}).
 
-Three properties follow, and the rest of the paper rests on them \ai{(Figure~\ref{fig:mapping})}. Every block
+Three properties follow, and the rest of the paper rests on them (Figure~\ref{fig:mapping}). Every block
 has one home. An operation runs at the home of its output. A message exists exactly where the home of an operand
 differs from the home of the operation.
 \wq{In the running example, the product of $A_{ij}$ and $B_j$ runs at PE $(i, j)$, so $B_j$ travels down column $j$ from its home in row 0, and the partial result of PE $(i, 1)$ travels to PE $(i, 0)$ for the add. The user writes neither message: communication is a function of the homes.}
 
 \wq{\subsection{How the input forms lower}}
-\ai{For form~(1), the builder enumerates combinations of block indices. This construction covers the sparse and
+For form~(1), the builder enumerates combinations of block indices. This construction covers the sparse and
 dense products in Table~\ref{tab:frontends}, whose iteration spaces are products of index ranges.
 The input specifies the statement, cut points for each index, block coordinates for each tensor, and the reduction
-structure.} Each combination of block indices
+structure. Each combination of block indices
 names its blocks.
 \wq{Most combinations do no work: in a sparse product, a combination whose sparse block is empty contributes nothing, and emitting an operation for it would occupy a PE and a message for no result.}
 A combination emits an operation when every sparse block in it holds a nonzero.
@@ -90,29 +90,29 @@ statement as an operand. The reduction is realized in two layers, a group layer 
 group accumulates into one partial, and a tree adds the partials into the output.
 \wq{The group size sets how much of the sum stays on one PE, and the tree sets how the partials meet.}
 The SUMMA form of
-Section~\ref{sec:example} is the single-group choice with the block $(B, j, k)$ placed at PE $(j, k)$ \ai{(Figure~\ref{fig:mapping}b)}.
+Section~\ref{sec:example} is the single-group choice with the block $(B, j, k)$ placed at PE $(j, k)$ (Figure~\ref{fig:mapping}b).
 
 % Q (wq): This sentence also links to Section~6. One self-contained alternative: ``Given its own coordinates, a PE can therefore evaluate which statements it executes at each level, which keeps the program size constant as the matrix grows.'' Which do you prefer?
-\ai{Form~(2) specifies a loop program and a placement family. Its block operations have affine loop bounds,
-which express the sequence of panels in a factorization.}
-\wq{Cholesky, for example, loops over the panel index $k$, factors the diagonal block, solves the blocks below it, and updates the trailing blocks (\ai{Figure~\ref{fig:pipeline}}, left).}
-\ai{Instantiating the loops for a given block count yields
+Form~(2) specifies a loop program and a placement family. Its block operations have affine loop bounds,
+which express the sequence of panels in a factorization.
+\wq{Cholesky, for example, loops over the panel index $k$, factors the diagonal block, solves the blocks below it, and updates the trailing blocks (Figure~\ref{fig:pipeline}, left).}
+Instantiating the loops for a given block count yields
 the DAG. For the supported recurrences, each statement's \term{level}, its position in the DAG's dependency
 order, has an affine expression in the loop variables. The \term{role carrier}
 of Section~\ref{sec:carriers} evaluates this expression on each PE with its coordinates fixed. Its loop structure
-does not grow with the problem size; its descriptors and data storage can.}
+does not grow with the problem size; its descriptors and data storage can.
 
 Form~(3) is a small specification. This form works for the time-stepped applications on a grid\wq{, such as $u'[p] = \sum_d c_d\,u[p+d]$}. It consists of the
 fields, the radius, the boundary condition and the phases of a two-step body. A \term{phase} exchanges the \term{halo} of some
 fields, the border cells a neighbor reads, and runs one update.
 \wq{The hard part of a hand-written stencil is this exchange, where sender and receiver must agree on exactly which cells move.}
-\ai{A \term{frame} contains a tile and its
-\term{ghost ring}, the storage for neighboring cells.} A halo exchange is a message between a view of the sender's
+A \term{frame} contains a tile and its
+\term{ghost ring}, the storage for neighboring cells. A halo exchange is a message between a view of the sender's
 frame and a view of the receiver's frame\wq{, so both sides come from the same frame layout}. The two-step body is one DAG, and the schedule repeats it. The column
 mapping of the 3D Jacobi kernel is a schedule template written in the same form, and its derivation from the
 equation is unfinished.
 
-\ai{The three forms make different dependencies explicit. Index statements express products and reductions,
+The three forms make different dependencies explicit. Index statements express products and reductions,
 block recurrences express dependencies across factorization panels, and stencil equations express repeated
-updates and halo exchanges. All three construct the same block DAG with homes.}
+updates and halo exchanges. All three construct the same block DAG with homes.
 % The closing hand-off to Section 5 is omitted as requested in the Overleaf revision.

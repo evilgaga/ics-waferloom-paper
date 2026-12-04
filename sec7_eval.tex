@@ -13,19 +13,19 @@
 \label{sec:eval}
 
 Stage~\stg{7} of Figure~\ref{fig:pipeline} runs every package on a CS-3 and feeds the cycle counts back into the
-constants of stage~\stg{3}. \ai{This section answers three questions. (1)~Where does generated code beat hand-written
+constants of stage~\stg{3}. This section answers three questions. (1)~Where does generated code beat hand-written
 code, where does it lose, and why (\ref{sec:eval-hand})? (2)~Does the closure search find a better point than the
-enumeration (\ref{sec:eval-search})? (3)~How accurate is the cost model (\ref{sec:eval-model})?}
+enumeration (\ref{sec:eval-search})? (3)~How accurate is the cost model (\ref{sec:eval-model})?
 
 \paragraph{Setup.}
-\ai{The hardware runs use the Cerebras CS-3 (WSE-3) of the ALCF AI Testbed. Time is counted in cycles, read from the
+The hardware runs use the Cerebras CS-3 (WSE-3) of the ALCF AI Testbed. Time is counted in cycles, read from the
 on-chip timestamps, and one cycle is about 1\,ns. Values are f32 unless Table~\ref{tab:results} says f16. The baselines
 are the published implementations listed in Table~\ref{tab:main}. Every experiment runs three times, and we report
 the median. The Tungsten applications are the exception. The released Tungsten code does not run directly on the
 ALCF machine, so both sides of that comparison are cycle counts of the SDK simulator. On packages that run on both,
-the cycle counts of the simulator are within 5\% of the hardware.}
+the cycle counts of the simulator are within 5\% of the hardware.
 
-\subsection{\ai{Performance against hand-written code}}
+\subsection{Performance against hand-written code}
 \label{sec:eval-hand}
 
 \begin{table}[t]
@@ -59,8 +59,8 @@ the cycle counts of the simulator are within 5\% of the hardware.}
 \end{table}
 
 \begin{table}[t]
-  \caption{\ai{Cycles of the generated code against the baselines of Table~\ref{tab:main}. Speedup is baseline cycles
-  over ours.}}
+  \caption{Cycles of the generated code against the baselines of Table~\ref{tab:main}. Speedup is baseline cycles
+  over ours.}
   \label{tab:results}
   \footnotesize
   \setlength{\tabcolsep}{2pt}
@@ -120,15 +120,15 @@ the cycle counts of the simulator are within 5\% of the hardware.}
 
   \smallskip
   \raggedright
-  \ai{PEs: the PE grid. $n$: matrix order. $N$: columns of the dense operand. $Z$: column
+  PEs: the PE grid. $n$: matrix order. $N$: columns of the dense operand. $Z$: column
   depth per PE. $t$: tile edge. $T$: time steps. Applications: SDK simulator on both sides. $^\dagger$Baseline not
   yet re-measured on this machine. $^\S$Structure-specific emitter of the MeshGEMM structure and of its 2.5D form. $^\ddagger$f16 output, checked against a reference rounded to f16 step by step in the kernel's order; an f32 tolerance does not apply.%
   % TODO(wl): batch13 GEMV candidates still need the step-wise f16 check (batch12 packages matched exactly)
   %
-  Empty cell: run in progress.}
+  Empty cell: run in progress.
 \end{table}
 
-\ai{Table~\ref{tab:main} lists the workloads and the baseline of each; Table~\ref{tab:results} gives the cycles
+Table~\ref{tab:main} lists the workloads and the baseline of each; Table~\ref{tab:results} gives the cycles
 of every configuration. The generated code matches the official Cholesky at $n{=}128$ and wins at $n{=}256$, and it wins on LU, on SpMV against HLRS on both
 measured matrices and on the 3D column stencil, and on GEMV, and it loses on the three applications. On GEMM the
 best generated implementation is the MeshGEMM structure of the closure and, on $256^2$ PEs, its in-layer-circulation
@@ -143,9 +143,9 @@ steady state at 835 cycles a step, so the remaining gap is in the step and not i
 the same simulator at $8{\times}8$ tiles, by 1.72, 1.53 and 1.30$\times$ over ten steps. On the CS-3 itself, where
 the SDK 2.10 compiler limits a PE to 16 segment registers and the packages therefore exchange one field at a time,
 Gray-Scott takes 24,040 cycles and SWE 81,954; the SDK 2.10 simulator is within 1--4\% of the hardware on all eight
-configurations of these two applications (batch14).}
+configurations of these two applications (batch14).
 
-\ai{The wins come from the search and from the carrier. SpMV on plaw12 is the search's case. The uniform cut with a
+The wins come from the search and from the carrier. SpMV on plaw12 is the search's case. The uniform cut with a
 csr tile takes 11,555 cycles, the nonzero-balanced cut 9,087, and the cut with the nnz-snake reordering 7,238, a
 gain of 37\% inside one kernel (batch2b). HLRS holds one row strip per PE and replicates $x$, so its heaviest row
 strip sets its time at 9,321 and its cut is fixed. On the uniform matrix d05 the east-west chain of HLRS beats
@@ -154,9 +154,9 @@ reordering, wins (batch4). Cholesky at $n{=}256$ is the carrier's case. The
 official kernel is a rank-one update with one message per step, so its message count grows with $n$. The generated
 schedule works on $8{\times}8$ blocks, sends one panel per level, and the role carrier keeps its code at a constant
 size, so at $n{=}256$ it links where the unrolled carrier is out of memory. Table~\ref{tab:results} gives the
-generated build; a hand-patched build of the same role program is within 0.9\% of it (813,996, batch2b).}
+generated build; a hand-patched build of the same role program is within 0.9\% of it (813,996, batch2b).
 
-\ai{The losses have three causes, and the first two have silicon numbers. The first is waiting. The profiled role builds
+The losses have three causes, and the first two have silicon numbers. The first is waiting. The profiled role builds
 split a PE's time into tile operations, protocol and idle at 17, 13 and 70\% at $n{=}64$ (7,542, 5,647 and 30,080
 cycles per PE on average) and 21, 7 and 72\% at $n{=}128$ (batch4 G3). A PE waits for the panel of the level,
 and the official rank-one kernel keeps every PE busy on one column at a time. Section~\ref{sec:eval-size} follows this share over $n$.
@@ -179,16 +179,16 @@ blocking receive-add and add-forward at every level and a blocking send at every
 straight-line code on every PE as MeshGEMV is. On it the same $8{\times}8$, $n{=}64$ problem takes 220 cycles for the best of the
 four searched trees, 212 for the WaferLLM tree and 189 for the bine tree, against 238.6 for MeshGEMV and 392 for
 the bine tree on the asynchronous carrier (batch12/13, CS-3, three runs each). The carrier was the larger part of
-the gap after all, and the remaining spread is the ranking: the model puts the bine tree outside its top four.}
+the gap after all, and the remaining spread is the ranking: the model puts the bine tree outside its top four.
 
-\ai{Two carrier facts bound these numbers. The role carrier costs 1.14 to 1.15$\times$ the unrolled carrier at the
+Two carrier facts bound these numbers. The role carrier costs 1.14 to 1.15$\times$ the unrolled carrier at the
 two sizes where both link (78,048 against 68,444 at $n{=}64$, 230,814 against 200,746 at $n{=}128$, batch2b), and
 the segment carrier is the slowest of the three, 97,566 on Cholesky at $n{=}64$ (batch4b). The two-axis stagger of
 Section~\ref{sec:carriers} makes the role GEMM correct (errors of order $10^{-6}$ at $2{\times}2$ and $8{\times}8$,
 batch4 G2) at 31,191 cycles against 25,173 for the unrolled carrier at $n{=}64$, and its $n{=}128$ build takes
 218,569 cycles. The three lowering switches ran as A/B pairs on Cholesky at $n{=}128$ (batch2). DSD hoisting
 saves 3.0\%, pass-through routing 2.4\%, and the direct segment protocol is neutral on Cholesky, costs 12\% on
-GEMV and 4.8\% on the stencil, so it is a per-kernel default.}
+GEMV and 4.8\% on the stencil, so it is a per-kernel default.
 
 
 % \subsection{\ai{Size dependence}}
@@ -291,7 +291,7 @@ result, all but the pipelining depth came out in the silicon order, and so did t
 switches of Section~\ref{sec:eval-hand}.
 
 \paragraph{Summary.}
-\ai{Generated code beats the hand-written kernels where the search has a cut to move or the carrier a size to keep,
+Generated code beats the hand-written kernels where the search has a cut to move or the carrier a size to keep,
 and loses where a PE waits or the generated tile runs at 2.3 to 2.6$\times$ its formula. The search decisions
 come out in the silicon order with one exception, the extractor's points beat the enumeration on both matrices
-run so far, and the memory of a PE sets the largest size of a kernel on a fixed grid.}
+run so far, and the memory of a PE sets the largest size of a kernel on a fixed grid.
