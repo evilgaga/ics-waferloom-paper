@@ -186,19 +186,19 @@ saves 3.0\%, pass-through routing 2.4\%, and the direct segment protocol is neut
 GEMV and 4.8\% on the stencil, so it is a per-kernel default.}
 
 
-\subsection{\ai{Size dependence}}
-\label{sec:eval-size}
+% \subsection{\ai{Size dependence}}
+% \label{sec:eval-size}
 
-\ai{The ratio of a kernel moves with its size, and Cholesky is the example (Table~\ref{tab:results}). The generated
-schedule works on $8{\times}8$ blocks and sends one panel per level, so a PE waits for the panel and then runs its
-tiles. The profiled builds put the waiting at 70\% of a PE's time at $n{=}64$ and 72\% at $n{=}128$, and the tile
-operations at 17\% and 21\% (batch4 G3). The official kernel is a rank-one update with one message per step, so it
-keeps every PE busy on one column at a time, and its message count grows with $n$. The share of the tiles grows with
-$n$ on our side, so the ratio climbs with $n$, reaches parity at $n{=}128$, and at $n{=}256$
-the role carrier links where the unrolled carrier is out of memory. The search follows the same size dependence
-in its choices: the block size, the placement and the carrier it picks change between $n{=}64$, $128$ and $256$
-(Section~\ref{sec:carriers}). The generic f16 GEMM against WaferLLM moves the other way, from 0.35 at $n{=}64$ to
-0.14 at $n{=}128$ (batch5), because the generic tile kernel is the gap and its share grows with $n$.}
+% \ai{The ratio of a kernel moves with its size, and Cholesky is the example (Table~\ref{tab:results}). The generated
+% schedule works on $8{\times}8$ blocks and sends one panel per level, so a PE waits for the panel and then runs its
+% tiles. The profiled builds put the waiting at 70\% of a PE's time at $n{=}64$ and 72\% at $n{=}128$, and the tile
+% operations at 17\% and 21\% (batch4 G3). The official kernel is a rank-one update with one message per step, so it
+% keeps every PE busy on one column at a time, and its message count grows with $n$. The share of the tiles grows with
+% $n$ on our side, so the ratio climbs with $n$, reaches parity at $n{=}128$, and at $n{=}256$
+% the role carrier links where the unrolled carrier is out of memory. The search follows the same size dependence
+% in its choices: the block size, the placement and the carrier it picks change between $n{=}64$, $128$ and $256$
+% (Section~\ref{sec:carriers}). The generic f16 GEMM against WaferLLM moves the other way, from 0.35 at $n{=}64$ to
+% 0.14 at $n{=}128$ (batch5), because the generic tile kernel is the gap and its share grows with $n$.}
 
 \subsection{The search claim}
 \label{sec:eval-search}
