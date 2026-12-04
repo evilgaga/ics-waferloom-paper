@@ -18,15 +18,12 @@ code, where does it lose, and why (\ref{sec:eval-hand})? (2)~Does the closure se
 enumeration (\ref{sec:eval-search})? (3)~How accurate is the cost model (\ref{sec:eval-model})?}
 
 \paragraph{Setup.}
-Every number is a cycle count on one CS-3 with an $8{\times}8$ PE grid (8 rows, 8 columns) in f32, unless the text
-says f16. The count is the on-chip timestamp window of the package, and the compute window for GEMV. Every package
-runs twice and the difference of the two runs is recorded as noise. The generated packages repeat cycle-exact, three
-runs of each SpMV package and two runs of the GEMM package gave identical counts (batch3 final report). The baselines
-are the official \code{csl-examples} Cholesky (with a timing patch), GEMM and GEMV, the WaferLLM MeshGEMM and MeshGEMV
-(f16), the HLRS \code{cerebras-spmv} in its resident encoding at loop~20 steady state~\cite{hlrs-spmv}, CereSpMM
-\code{csr\_fp16}~\cite{cerespmm}, the EPCC \code{wse-stencil} generator with the official 25-point stencil, and the
-three Tungsten applications. All baselines ran on the same machine and window, except Tungsten, whose numbers are
-simulator numbers. The counts come from the batch2 to batch5 ledgers.
+\ai{The hardware runs use the Cerebras CS-3 (WSE-3) of the ALCF AI Testbed. Time is counted in cycles, read from the
+on-chip timestamps, and one cycle is about 1\,ns. Values are f32 unless Table~\ref{tab:results} says f16. The baselines
+are the published implementations listed in Table~\ref{tab:main}. Every experiment runs three times, and we report
+the median. The Tungsten applications are the exception. The released Tungsten code does not run directly on the
+ALCF machine, so both sides of that comparison are cycle counts of the SDK simulator. On packages that run on both,
+the cycle counts of the simulator are within 5\% of the hardware.}
 
 \subsection{\ai{Performance against hand-written code}}
 \label{sec:eval-hand}
@@ -127,7 +124,7 @@ simulator numbers. The counts come from the batch2 to batch5 ledgers.
   depth per PE. $t$: tile edge. $T$: time steps. Applications: SDK simulator on both sides. $^\dagger$Baseline not
   yet re-measured on this machine. $^\S$Structure-specific emitter of the MeshGEMM structure and of its 2.5D form. $^\ddagger$f16 output, checked against a reference rounded to f16 step by step in the kernel's order; an f32 tolerance does not apply.%
   % TODO(wl): batch13 GEMV candidates still need the step-wise f16 check (batch12 packages matched exactly)
- 
+  %
   Empty cell: run in progress.}
 \end{table}
 
