@@ -13,8 +13,7 @@
   \centering
   \includegraphics[width=\textwidth]{fig/fig1_pipeline.pdf}
   \Description{Pipeline diagram of the seven WaferLoom stages from equation to CSL}
-  \caption{WaferLoom. The user writes an equation (left). \ai{The middle panel runs seven stages in the
-  numbered order, grouped into the front end (Section~\ref{sec:frontends}), the search (Section~\ref{sec:closure}) and the compiler (Section~\ref{sec:carriers}):} the block DAG \stg{1}, the identity-closure search \stg{2}, the calibrated cost model \stg{3}, mapping and
+  \caption{WaferLoom. The user writes an equation (left). \ai{The middle panel shows seven stages, grouped into the front end (Section~\ref{sec:frontends}), the search (Section~\ref{sec:closure}) and the compiler (Section~\ref{sec:carriers}):} the block DAG \stg{1}, the identity-closure search \stg{2}, the calibrated cost model \stg{3}, mapping and
   lowering \stg{4}, the choice of carrier \stg{5}, the generated tile kernels \stg{6}, and verification \stg{7}. Every arrow
   passes through stage~\stg{7}. The output (right) is one package per design point. Its measured cycles flow back into
   the constants of stage~\stg{3} (dashed). Shaded stages are decisions made by search or allocation.}
@@ -28,8 +27,11 @@ for it. The statement passes through a predefined pipeline of LLM-generated comp
 storage-format plugins) and a compiler, and comes out as an executable CSL program with the decomposition into
 blocks, the \term{home} of every block (the PE that stores it), the communication between the homes, the kernel of every tile, and a PE
 program whose size stays constant as the problem grows. Figure~\ref{fig:pipeline} shows this pipeline with its
-seven stages in execution order. The three input forms are the subject of Section~\ref{sec:frontends}. The
-closure search and the cost model (stages \stg{2} and \stg{3}) are Section~\ref{sec:closure}. Mapping, carriers and tile
+seven stages. \ai{The stages run in the numbered order, with one exception. The mapping of stage~\stg{4} places the
+operations on the grid and derives their messages. It runs inside the search, once per candidate, as the cost
+model of stage~\stg{3} prices the mapped candidate. The lowering of stage~\stg{4} to routes, colours and queues
+runs once, on the selected member.} The three input forms are the subject of Section~\ref{sec:frontends}. The
+closure search and the cost model (stages \stg{2} and \stg{3}) are Section~\ref{sec:closure}. \ai{Lowering}, carriers and tile
 kernels (stages \stg{4} to \stg{6}) are Section~\ref{sec:carriers}. Verification (stage~\stg{7}) closes Section~\ref{sec:carriers}, and the measurements are
 Section~\ref{sec:eval}.
 
@@ -60,21 +62,26 @@ and 33 nonzeros against 42, 43, 17 and 31 under the uniform cut \ai{(member~(a) 
 \emph{Stage~\stg{2} (closure search).} The \term{closure} is the set of programs reachable from the statement by
 the \ai{six} identities of Section~\ref{sec:closure}, and membership checks on this instance accept the chain and
 binary reductions, the two-segment cast of the official SpMV benchmark and the SUMMA form, and reject a program
-that drops a column block. \ai{The lower part of Figure~\ref{fig:example} draws four members as block DAGs and
-prices them, the nonzero-weighted cut~(a) at 2,259 model cycles against 2,591 for the input, the two-segment
-operand~(b) at 2,601, the reordered matrix~(c) at 2,317 and SUMMA~(d) at 4,934,} so the kept \term{member} (the
-program of the closure that the search keeps) is \ai{(a)}, found by the \term{extractor}, the procedure that picks candidates from the
-closure by a dynamic program over (column range, PE rectangle).
+that drops a column block. \ai{The lower part of Figure~\ref{fig:example} draws four members as block DAGs. Members (a) to (c) apply I1, I2
+and I4. Member~(d), the SUMMA form, keeps the reduction over $j$ in one group and places the output block $C_{ik}$
+at PE $(i,k)$ (Section~\ref{sec:frontends}).} The \term{extractor}, the procedure that picks candidates from the
+closure by a dynamic program over (column range, PE rectangle), \ai{selects the candidates. Every candidate is mapped
+before it is priced (the mapping of stage~\stg{4}). Owner computes places each operation at the home of its output, orders the operations into
+steps and derives the messages from the homes. For member~(a) this gives three steps:} each block
+row $B_j$ travels down its column from its home in row~0, and the partial $P_{i1}$ is sent to $P_{i0}$ (the
+partial of the same block row at column 0), where the add is fused into the receive as an \code{@fadds} \ai{(Figure~\ref{fig:mapping}a)}.
 
-\emph{Stage~\stg{3} (cost).} \ai{The 2,259 cycles of the kept member are the sum of the following terms along
+\emph{Stage~\stg{3} (cost).} \ai{The cost model simulates each mapped candidate (Figure~\ref{fig:cost}). It prices the
+nonzero-weighted cut~(a) at 2,259 cycles against 2,591 for the input, the two-segment
+operand~(b) at 2,601, the reordered matrix~(c) at 2,317 and the output-stationary SUMMA form~(d) at 4,934, so the kept \term{member} (the
+program of the closure that the search keeps) is (a). Its 2,259 cycles are the sum of the following terms along
 its critical path, that of PE$(0,0)$.} A product costs 58 cycles per stored
 nonzero (54 for the DSD setup of the vector kernel plus $N{=}4$, the number of columns of $B$, for the fused
 multiply-add), a word on a link half a cycle, an endpoint 5, a task post 5 and a step with a wait 40, and every
 constant is a value fitted on a CS-3 package (Section~\ref{sec:cost}).
 
-\emph{Stage~\stg{4} (mapping and lowering).} Owner computes turns the DAG into three steps, each block
-row $B_j$ travels down its column from its home in row~0, and the partial $P_{i1}$ is sent to $P_{i0}$ (the
-partial of the same block row at column 0), where the add is fused into the receive as an \code{@fadds}. The
+\emph{Stage~\stg{4} (mapping and lowering).} \ai{The mapping of the kept member is the one the search derived for it
+in stage~\stg{2}. The lowering runs once, on this member.} The
 \term{lowering}, the step that turns messages into fabric routes, assigns two colours, two input queues and
 segment routes, and all of this follows from the difference between the homes of operands and the homes of
 operations.

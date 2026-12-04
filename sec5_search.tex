@@ -12,8 +12,8 @@
 \ai{The Identity Search Engine (stages~\stg{2} and \stg{3} of Figure~\ref{fig:pipeline}) takes the block DAG with
 homes from Section~\ref{sec:frontends} and searches for an implementation. Algebraic identities rewrite block
 operations and their composition while preserving the mathematical result. The programs reachable under these
-rules define the search space. An extractor selects candidates from this space, and a calibrated cost model
-ranks them. The engine passes the selected feasible candidate to the CSL Code Generator
+rules define the search space. An extractor selects candidates from this space. Every candidate is placed on the grid, and its messages are
+derived from the homes. A calibrated cost model then ranks the candidates. The engine passes the selected feasible candidate to the CSL Code Generator
 (Section~\ref{sec:carriers}).}
 
 The implementation decisions cover the data layout, the
@@ -68,11 +68,11 @@ have different costs because their layouts and messages differ; Figure~\ref{fig:
 of the running example as block DAGs, and Figure~\ref{fig:mapping} the messages of two of them. Stage~\stg{2} uses the six rules in
 Table~\ref{tab:identities} to define these alternatives. I1 splits a column range at an interior \term{cut point}
 $m$, computes both subproducts, and adds their partials $p$ and $q$.} A split by I1
-with the two partials on different PEs is a column cut, and with both on one PE it is the pipelining of the
-operand into segments.
+with the two partials on different PEs is a column cut \ai{(Figure~\ref{fig:example}a moves these cuts)}, and with both on one PE it is the pipelining of the
+operand into segments \ai{(Figure~\ref{fig:example}b)}.
 \ai{I2 splits a row range and concatenates the results. Recursive applications of I1 generate alternative
 reduction groupings, including chains and balanced trees; I3 exchanges the two partials at an add. I4 applies
-a permutation $\pi$ to reorder the matrix and the matching vector entries. I5 transposes the product ($X$ is
+a permutation $\pi$ to reorder the matrix and the matching vector entries (Figure~\ref{fig:example}c). I5 transposes the product ($X$ is
 the dense operand), exchanging the operands' roles and enabling alternative stationary-operand choices when
 combined with placement. I6 partitions each partial vector $p_i$ at position $m$ and reduces the segments
 independently. Assigning a tree to each segment allows, for example, the two halves to travel in opposite
@@ -155,9 +155,10 @@ described next.}
   \label{fig:cost}
 \end{figure}
 
-The cost model is a simulation of the block DAG on the grid. Its job is to rank the members of the closure. It
-consists of a timeline per PE, a timeline per directed link, a timeline per receive port, and nine cost terms
-(Figure~\ref{fig:cost}). The terms are (1)~the tile cycles of each operation, from the cost formula of the
+The cost model is a simulation of the block DAG on the grid. \ai{Its input is the mapped schedule of a candidate, the
+operations at the homes of their outputs, the messages between the homes and the order of the steps
+(Section~\ref{sec:lowering}).} Its job is to rank the members of the closure. It
+consists of a timeline per PE, a timeline per directed link, a timeline per receive port, and nine cost terms\ai{; Figure~\ref{fig:cost} shows the six that occur in the running example}. The terms are (1)~the tile cycles of each operation, from the cost formula of the
 generated kernel, (2)~a per-word time on a link, (3)~an endpoint cost per message, (4)~a task post per operation
 and per send, (5)~a per-wait cost, named \term{SEG}, on every PE that waits for a receive in a step, (6)~link
 contention, (7)~port contention at the receiver, (8)~the overlap of a streamed operand with the kernel that

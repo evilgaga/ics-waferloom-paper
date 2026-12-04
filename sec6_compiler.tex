@@ -13,7 +13,7 @@
 \label{sec:carriers}
 
 \ai{The CSL Code Generator turns the member selected by the Identity Search Engine into an executable package.
-Stages~\stg{4} to \stg{6} of Figure~\ref{fig:pipeline} derive its communication, choose its PE program form
+Stages~\stg{4} to \stg{6} of Figure~\ref{fig:pipeline} lower its communication to the fabric, choose its PE program form
 (the \term{carrier}), and generate its tile kernels. Stage~\stg{7} verifies the result. The selected member
 specifies the block computation and its placement; the generator derives routes, allocates colours and queues,
 and emits the protocol and local arithmetic under the PE's register and memory constraints. The following
@@ -26,7 +26,8 @@ subsections describe communication, carriers, tile kernels and verification in t
 If an operand is remote, the scheduler groups consumers of the same block version into row and column
 multicasts. When the source and destination share neither coordinate, an intermediate PE on the source's row
 forwards the block along the destination's column. A reduction edge requires communication when its two partials
-have different homes (stage~\stg{4} of Section~\ref{sec:example}).}
+have different homes (Figure~\ref{fig:mapping}; stage~\stg{2} of Section~\ref{sec:example}).} \ai{The search runs this derivation for every candidate, as the cost model
+prices the derived messages (Section~\ref{sec:cost}). The generator starts from the schedule of the selected member.}
 
 \ai{Stage~\stg{4} lowers messages to routes, colours and queues. A \term{colour} is a virtual channel of the
 fabric; a router stores one route per colour in each of four switch positions. WaferLoom supports four lowerings:
@@ -47,7 +48,7 @@ sequence reuses its routes and colours.}
 
 Streaming fusion removes the landing of a message. It works for the messages of a reduction. It consists of a
 fused add and a forward. The fused add consumes the receive from the input queue with one \code{@fadds}, so the
-add rides on the receive for one task post. The forward streams the sum out as the input streams in, so a chain
+add rides on the receive for one task post \ai{(Figure~\ref{fig:cost})}. The forward streams the sum out as the input streams in, so a chain
 reduction becomes a pipeline. The cost model of Section~\ref{sec:cost} prices both forms.
 
 \subsection{Two carriers}
