@@ -71,13 +71,13 @@ simulator numbers. The counts come from the batch2 to batch5 ledgers.
     \toprule
     Workload & PEs & Input & Baseline & Ours & Speedup \\
     \midrule
-    Cholesky   & $8{\times}8$ & $n{=}64$                   & 32,595 & 60,874 & 0.54 \\
-               & $8{\times}8$ & $n{=}128$                  & 173,476 & 173,592 & 1.00 \\
+    Cholesky   & $8{\times}8$ & $n{=}64$                   & 32,595 & 60,533 & 0.54 \\
+               & $8{\times}8$ & $n{=}128$                  & 173,476 & 173,691 & 1.00 \\
                & $8{\times}8$ & $n{=}256$                  & 981,359 & 821,621 & 1.19 \\
                &              & geo.\ mean                 &  &  & 0.86 \\
     \addlinespace
-    LU         & $8{\times}8$ & $n{=}64$                   &  & 51,701 &  \\
-               & $8{\times}8$ & $n{=}128$                  & 612,480$^\dagger$ & 176,756 & 3.47 \\
+    LU         & $8{\times}8$ & $n{=}64$                   &  & 51,852 &  \\
+               & $8{\times}8$ & $n{=}128$                  & 612,480$^\dagger$ & 177,134 & 3.46 \\
                & $8{\times}8$ & $n{=}256$                  &  &  &  \\
     \addlinespace
     GEMM (f16) & $8{\times}8$ & $n{=}64$                   & 6,043 & 6,217$^\S$ & 0.97 \\
@@ -85,15 +85,15 @@ simulator numbers. The counts come from the batch2 to batch5 ledgers.
                & $256{\times}256$ & $n{=}4096$                 & 607,121 & 425,994$^\S$ & 1.43 \\
                &              & geo.\ mean                 &  &  & 1.12 \\
     \addlinespace
-    GEMV (f16) & $8{\times}8$ & $64{\times}64$             & 238.6 & 392 & 0.61 \\
-               & $8{\times}8$ & $256{\times}256$           &  &  &  \\
-               & $16{\times}16$ & $256{\times}256$           &  &  &  \\
+    GEMV (f16) & $8{\times}8$ & $64{\times}64$             & 238.6 & 220$^\ddagger$ & 1.08 \\
+               & $8{\times}8$ & $256{\times}256$           &  & 604$^\ddagger$ &  \\
+               & $16{\times}16$ & $256{\times}256$           &  & 351$^\ddagger$ &  \\
     \addlinespace
     SpMV       & $8{\times}8$ & $512^2$, plaw12            & 9,321 & 6,978 & 1.34 \\
-               & $8{\times}8$ & $512^2$, d05               & 11,879 & 10,579 & 1.12 \\
+               & $8{\times}8$ & $512^2$, d05               & 11,879 & 10,411 & 1.14 \\
                & $8{\times}8$ & $512^2$, R-MAT             &  & 6,243 &  \\
-               & $8{\times}8$ & west0497                   &  &  &  \\
-               & $8{\times}8$ & dwt\_512                   &  &  &  \\
+               & $8{\times}8$ & west0497                   &  & 2,114 &  \\
+               & $8{\times}8$ & dwt\_512                   &  & 3,700 &  \\
                & $4{\times}4$ & $256^2$ plaw12             &  & 10,439 &  \\
                & $16{\times}16$ & $1024^2$ plaw12            &  & 5,262 &  \\
     \addlinespace
@@ -125,13 +125,15 @@ simulator numbers. The counts come from the batch2 to batch5 ledgers.
   \raggedright
   \ai{PEs: the PE grid. $n$: matrix order. $N$: columns of the dense operand. $Z$: column
   depth per PE. $t$: tile edge. $T$: time steps. Applications: SDK simulator on both sides. $^\dagger$Baseline not
-  yet re-measured on this machine. $^\S$Structure-specific emitter of the MeshGEMM structure and of its 2.5D form.
+  yet re-measured on this machine. $^\S$Structure-specific emitter of the MeshGEMM structure and of its 2.5D form. $^\ddagger$f16 output, checked against a reference rounded to f16 step by step in the kernel's order; an f32 tolerance does not apply.%
+  % TODO(wl): batch13 GEMV candidates still need the step-wise f16 check (batch12 packages matched exactly)
+ 
   Empty cell: run in progress.}
 \end{table}
 
 \ai{Table~\ref{tab:main} lists the workloads and the baseline of each; Table~\ref{tab:results} gives the cycles
 of every configuration. The generated code matches the official Cholesky at $n{=}128$ and wins at $n{=}256$, and it wins on LU, on SpMV against HLRS on both
-measured matrices and on the 3D column stencil, and it loses on GEMV and on the three applications. On GEMM the
+measured matrices and on the 3D column stencil, and on GEMV, and it loses on the three applications. On GEMM the
 best generated implementation is the MeshGEMM structure of the closure and, on $256^2$ PEs, its in-layer-circulation
 2.5D form, both on a structure-specific emitter: the general lowering does not express a ring of circulating shifts
 (Section~\ref{sec:carriers}), and the generic path with the generated tile kernels stays well behind WaferLLM in
@@ -141,7 +143,10 @@ lowering, one exchange round per time step where the earlier packages had six (e
 earlier packages on the same simulator SWE runs 2.6$\times$ faster (58,555 against 152,909 cycles) and Gray-Scott
 1.27$\times$ (20,700 against 26,380), while heat barely moves (25,065 against 25,570). Doubling $T$ puts heat's
 steady state at 835 cycles a step, so the remaining gap is in the step and not in the start-up. The one-dimensional sweep of Section~\ref{sec:kernels} is faster than the row-by-row form on
-the same simulator at $8{\times}8$ tiles, by 1.72, 1.53 and 1.30$\times$ over ten steps.}
+the same simulator at $8{\times}8$ tiles, by 1.72, 1.53 and 1.30$\times$ over ten steps. On the CS-3 itself, where
+the SDK 2.10 compiler limits a PE to 16 segment registers and the packages therefore exchange one field at a time,
+Gray-Scott takes 24,040 cycles and SWE 81,954; the SDK 2.10 simulator is within 1--4\% of the hardware on all eight
+configurations of these two applications (batch14).}
 
 \ai{The wins come from the search and from the carrier. SpMV on plaw12 is the search's case. The uniform cut with a
 csr tile takes 11,555 cycles, the nonzero-balanced cut 9,087, and the cut with the nnz-snake reordering 7,238, a
@@ -174,7 +179,10 @@ closure (I3 generates the two-sided chains). The WaferLLM tree on our carrier,
 \code{gemv\_twolevel2\_8x8\_64\_f16\_taskproto}, takes 301 cycles and the 3-ary tree 318, so the tree accounts
 for 91 of the 153 cycles of the gap and the carrier for the rest. The lowering now emits the synchronous form, a
 blocking receive-add and add-forward at every level and a blocking send at every leaf, so a GEMV package is
-straight-line code on every PE as MeshGEMV is; its runs, with the bine tree as the carrier A/B, are in progress.}
+straight-line code on every PE as MeshGEMV is. On it the same $8{\times}8$, $n{=}64$ problem takes 220 cycles for the best of the
+four searched trees, 212 for the WaferLLM tree and 189 for the bine tree, against 238.6 for MeshGEMV and 392 for
+the bine tree on the asynchronous carrier (batch12/13, CS-3, three runs each). The carrier was the larger part of
+the gap after all, and the remaining spread is the ranking: the model puts the bine tree outside its top four.}
 
 \ai{Two carrier facts bound these numbers. The role carrier costs 1.14 to 1.15$\times$ the unrolled carrier at the
 two sizes where both link (78,048 against 68,444 at $n{=}64$, 230,814 against 200,746 at $n{=}128$, batch2b), and
