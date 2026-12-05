@@ -30,7 +30,7 @@ have different homes (Figure~\ref{fig:mapping}; stage~\stg{2} of Section~\ref{se
 prices the derived messages (Section~\ref{sec:cost}). The generator starts from the schedule of the selected member.
 
 Stage~\stg{4} lowers messages to routes, colours and queues. A \term{colour} is a virtual channel of the
-fabric; a router stores one route per colour in each of four switch positions. WaferLoom supports four lowerings:
+fabric; a router stores one route per colour in each of four switch positions. \sys supports four lowerings:
 relay, multicast, \term{segments} and \term{ring}. Relay forwards a block through PE code at each hop. Multicast
 floods a line on one colour per source position. Segments assigns a pass-through route to each message, while
 ring reuses colours across switch positions. These choices trade forwarding work against colours and switch
@@ -54,7 +54,7 @@ reduction becomes a pipeline. The cost model of Section~\ref{sec:cost} prices bo
 \subsection{Two carriers}
 \label{sec:two-carriers}
 
-Stage~\stg{5} chooses the carrier. WaferLoom has two, the \term{unrolled carrier}, a straight-line program per
+Stage~\stg{5} chooses the carrier. \sys has two, the \term{unrolled carrier}, a straight-line program per
 PE class, and the role carrier, one program for every PE driven by per-level descriptors. The unrolled carrier
 works for small problems and for the A/B tests of the emitter switches. The role carrier works for problems
 whose straight-line program would exceed the memory of a PE.

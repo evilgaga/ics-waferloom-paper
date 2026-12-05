@@ -13,7 +13,7 @@
   \centering
   % [Tse-Ting, 2026-12-03] Redesigned Figure 1 and revised its caption for clarity and consistency.
   \includegraphics[width=\textwidth]{fig/fig1_pipeline.pdf}
-  \Description{Overview of WaferLoom, showing the three input forms,
+  \Description{Overview of \sysname{}, showing the three input forms,
   optional design search, compilation, verification, execution,
   and offline cost model calibration.}
   % [2026-12-05] Caption shortened to two sentences; the previous caption is kept below.
@@ -33,14 +33,14 @@
   % CS-3 or the simulator. Execution on the CS-3 provides the
   % final hardware correctness check, and measured cycles
   % calibrate the cost model offline (dashed arrow).}
-  \caption{Overview of WaferLoom: the block DAG builder \stg{1}, the identity search with the cost model
+  \caption{Overview of \sys: the block DAG builder \stg{1}, the identity search with the cost model
   \stg{2}\stg{3} and the CSL code generator \stg{4} to \stg{7} turn the user's specification into a package for
   the CS-3 or the simulator. Measured cycles calibrate the cost model offline (dashed arrow).}
   \label{fig:pipeline}
 \end{figure*}
 % https://drive.google.com/file/d/17Iz4k4W-CEmC0UJgsAMzWS-aZ2CJwJ43/view?usp=sharing
 
-WaferLoom takes the user's statement of \emph{what} to compute, a linear-algebra or stencil equation on blocks,
+\sys takes the user's statement of \emph{what} to compute, a linear-algebra or stencil equation on blocks,
 explores the space of implementations on the Cerebras CS-3 for a near-optimal design, and generates the code
 for it. The statement passes through a predefined pipeline of LLM-generated components (tile kernels and
 storage-format plugins) and a compiler, and comes out as an executable CSL program with the decomposition into
