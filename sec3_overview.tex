@@ -11,12 +11,27 @@
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig/fig1_pipeline2.pdf}
-  \Description{Pipeline diagram of the seven WaferLoom stages from equation to CSL}
-  \caption{WaferLoom. The user writes an equation (left). The middle panel shows seven stages, grouped into the front end (Section~\ref{sec:frontends}), the search (Section~\ref{sec:closure}) and the compiler (Section~\ref{sec:carriers}): the block DAG \stg{1}, the identity-closure search \stg{2}, the calibrated cost model \stg{3}, mapping and
-  lowering \stg{4}, the choice of carrier \stg{5}, the generated tile kernels \stg{6}, and verification \stg{7}. Every arrow
-  passes through stage~\stg{7}. The output (right) is one package per design point. Its measured cycles flow back into
-  the constants of stage~\stg{3} (dashed). Shaded stages are decisions made by search or allocation.}
+  % [Tse-Ting, 2026-12-03] Redesigned Figure 1 and revised its caption for clarity and consistency.
+  \includegraphics[width=\textwidth]{fig/fig1_pipeline.pdf}
+  \Description{Overview of WaferLoom, showing the three input forms,
+  optional design search, compilation, verification, execution,
+  and offline cost model calibration.}
+  \caption{Overview of WaferLoom. The user specifies the computation,
+  problem and target parameters (left).
+  The Block Dataflow Builder constructs a block DAG with homes
+  \stg{1} (Section~\ref{sec:frontends}).
+  The Identity Search Engine extracts and maps candidates
+  \stg{2} and ranks feasible candidates using a calibrated
+  cost model \stg{3} (Section~\ref{sec:closure}).
+  Fixed designs bypass the search.
+  The CSL Code Generator lowers communication \stg{4},
+  selects a carrier \stg{5}, generates tile kernels \stg{6},
+  and verifies the result \stg{7}
+  (Section~\ref{sec:carriers}).
+  The resulting CSL package (right) can be executed on the
+  CS-3 or the simulator. Execution on the CS-3 provides the
+  final hardware correctness check, and measured cycles
+  calibrate the cost model offline (dashed arrow).}
   \label{fig:pipeline}
 \end{figure*}
 % https://drive.google.com/file/d/17Iz4k4W-CEmC0UJgsAMzWS-aZ2CJwJ43/view?usp=sharing
@@ -40,6 +55,7 @@ Section~\ref{sec:eval}.
 
 \begin{figure}[t]
   \centering
+  % [Tse-Ting, 2026-12-04] Polished Figure 2: typography, layout, and visual consistency.
   \includegraphics[width=\columnwidth]{fig/fig2_example.pdf}
   \Description{The block DAG of the running sparse example and four equivalent block DAGs reached by the identity search}
   \caption{The block DAG of the running example (top) and four equivalent block DAGs that the identity
