@@ -14,32 +14,66 @@ the design of reduction trees.
 \subsection{The wafer-scale engine}
 \label{sec:wse}
 
-The CS-3 holds one WSE-3, a wafer of PEs in a two-dimensional mesh. A PE is a core, 48\,KB of memory and a
-router. The memory of a PE bounds the blocks it holds and the code it runs, and a PE reads its neighbours
-only through messages.
+The WSE is a mesh of small processors with private memory, and its communication is planned at compile time. The
+WSE-3 of a CS-3 integrates 900,000 PEs and 44\,GB of memory on one wafer~\cite{cerebras-wse3}. A PE is a core,
+48\,KB of memory and a router with links to its four neighbours (Figure~\ref{fig:wse}). All memory is private to its PE. The 48\,KB hold
+the blocks and the code of a PE, and PEs share data through messages.
 
-A message is a sequence of wavelets on a colour. A colour is a virtual channel of the fabric, and every router
-holds one route per colour in each of four switch positions. A route names the input side and the output sides
-of the router, so a colour floods a line or stops at a PE by its route alone. A control wavelet moves a router
-to its next switch position. Routes and colours are fixed at compile time. A PE receives a colour through one
-of six input queues. A queue feeds either a data task, a function that runs when a wavelet arrives, or a
-microthread, a hardware thread that streams the words of the queue into memory or into an arithmetic
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig/wse.png}
+  \Description{A mesh of processing elements connected to a host, and an enlarged view of one processing element
+  with its router, its core and its memory.}
+  \caption{The WSE-3 as a mesh of PEs (left) and the parts of one PE with their budgets (right).}
+  \label{fig:wse}
+\end{figure}
+
+A message is a sequence of wavelets on a colour, a virtual channel of the fabric. Every router holds one route per
+colour in each of four switch positions, and a control wavelet moves the router to its next position. The routes
+are fixed at compile time. Traffic with a known destination, such as a broadcast along a row or a reduction
+chain, is therefore cheap, and a program resolves its data-dependent choices before it runs. A PE receives a
+colour through one of six input queues. A queue feeds a data task, a function that runs when a wavelet arrives,
+or a microthread, a hardware thread that streams the words of the queue into memory or into an arithmetic
 operation.
 
-The core computes on vectors through data structure descriptors (DSDs). A DSD names a vector in memory, as one
-dimension or as four, or a stream on the fabric, and a vector builtin such as \code{@fmacs} takes DSDs as its
-operands. The hardware holds the DSDs of a function in a bank of sixteen descriptor registers (DSRs). A
-one-dimensional DSD occupies one register and a four-dimensional one about four (a value inferred from the
-compiler's failures, and a probe package of batch6 measures it). This budget decides
-the form of a kernel, as a function with too many live descriptors fails in the machine compiler.
+The core computes on vectors through data structure descriptors (DSDs). A DSD names a vector in memory or a
+stream on the fabric, and a vector builtin such as \code{@fmacs} takes DSDs as its operands. A bank of sixteen
+descriptor registers (DSRs) holds the live DSDs of a function. A PE program is written in CSL, one file per
+class of PE, and a layout file places the programs on the grid and sets the routes. The SDK provides a
+simulator, and the machine has its own compiler, which also enforces the descriptor and memory budgets
+(Section~\ref{sec:verify}).
 
-CSL is the language of the PE program. A program is one file per class of PE with the colours, the queues
-and the problem sizes as compile-time parameters, and a layout file that places the programs on the grid and
-sets the routes. The SDK ships a simulator and the appliance ships the compiler of the machine. The two accept
-different programs. The machine compiler enforces the descriptor and memory budgets the simulator ignores,
-and WaferLoom targets the machine compiler and encodes the differences as lint rules
-(Section~\ref{sec:verify}). Every cycle count in this paper is the window between an on-chip timestamp at
-the start of a PE's kernel and one at its end, taken as the maximum over the PEs.
+Four budgets of a PE follow from these facts: memory, colours, input queues and descriptor registers. WaferLoom
+keeps every generated design within them.
+
+% ---- Previous text of this subsection (before the 2026-12-05 rewrite), kept for reference ----
+% The CS-3 holds one WSE-3, a wafer of PEs in a two-dimensional mesh. A PE is a core, 48\,KB of memory and a
+% router. The memory of a PE bounds the blocks it holds and the code it runs, and a PE reads its neighbours
+% only through messages.
+%
+% A message is a sequence of wavelets on a colour. A colour is a virtual channel of the fabric, and every router
+% holds one route per colour in each of four switch positions. A route names the input side and the output sides
+% of the router, so a colour floods a line or stops at a PE by its route alone. A control wavelet moves a router
+% to its next switch position. Routes and colours are fixed at compile time. A PE receives a colour through one
+% of six input queues. A queue feeds either a data task, a function that runs when a wavelet arrives, or a
+% microthread, a hardware thread that streams the words of the queue into memory or into an arithmetic
+% operation.
+%
+% The core computes on vectors through data structure descriptors (DSDs). A DSD names a vector in memory, as one
+% dimension or as four, or a stream on the fabric, and a vector builtin such as \code{@fmacs} takes DSDs as its
+% operands. The hardware holds the DSDs of a function in a bank of sixteen descriptor registers (DSRs). A
+% one-dimensional DSD occupies one register and a four-dimensional one about four (a value inferred from the
+% compiler's failures, and a probe package of batch6 measures it). This budget decides
+% the form of a kernel, as a function with too many live descriptors fails in the machine compiler.
+%
+% CSL is the language of the PE program. A program is one file per class of PE with the colours, the queues
+% and the problem sizes as compile-time parameters, and a layout file that places the programs on the grid and
+% sets the routes. The SDK ships a simulator and the appliance ships the compiler of the machine. The two accept
+% different programs. The machine compiler enforces the descriptor and memory budgets the simulator ignores,
+% and WaferLoom targets the machine compiler and encodes the differences as lint rules
+% (Section~\ref{sec:verify}). Every cycle count in this paper is the window between an on-chip timestamp at
+% the start of a PE's kernel and one at its end, taken as the maximum over the PEs.
+% ---- end of the previous text ----
 
 \subsection{Related work}
 \label{sec:related}
