@@ -17,9 +17,11 @@
 \newcommand{\sys}{\textsc{WaferLoom}\xspace}
 % \wq{...}: text revised on wq's request; purple in the draft, remove the wrapper on acceptance.
 \definecolor{wqpurple}{RGB}{120,40,170}
-\newcommand{\wq}[1]{{\color{wqpurple}#1}}
+% draft: \newcommand{\wq}[1]{{\color{wqpurple}#1}}
+\newcommand{\wq}[1]{#1}
 \definecolor{sdiblue}{RGB}{0,80,200}
-\newcommand{\sdi}[1]{{\color{sdiblue}#1}}
+% draft: \newcommand{\sdi}[1]{{\color{sdiblue}#1}}
+\newcommand{\sdi}[1]{#1}
 % \wqq{...}: an open question for the authors; orange in the draft, delete once answered.
 \newcommand{\wqq}[1]{\textcolor{orange}{[Q: #1]}}
 % \todo{...}: a queued number or an open reference, red in the draft.
@@ -53,14 +55,13 @@
 \sdi{Wafer-scale architectures offer unprecedented parallelism and communication bandwidth, yet achieving high performance remains challenging due to the tightly coupled design space of data placement, computation scheduling, communication patterns, and stringent hardware resource constraints. Existing approaches largely rely on hand-crafted implementations or optimization within predefined algorithmic structures, limiting their adaptability to diverse workloads and input characteristics. We propose WaferLoom, a hardware-aware design-space exploration and compilation framework for static block-structured computations on the Cerebras CS-3. The key innovation of WaferLoom is to formulate parallel implementation design as a correctness-preserving search over a unified space of mathematically equivalent programs. Specifically, we introduce six block-level algebraic transformation rules that unify previously independently developed sparse-product algorithms and enable the discovery of alternative implementations beyond conventional design-space enumeration. We develop a hardware-calibrated cost model that captures computation, communication, and synchronization costs while enforcing architectural resource constraints. To overcome the scalability limitations of conventional code generation, we further introduce a constant-size role-based program representation that enables automated generation of communication routes, protocols, and computational kernels. We evaluate WaferLoom on eight computational kernels and three scientific applications. Preliminary results demonstrate speedups of up to 3.47$\times$ over existing implementations, while the proposed search discovers designs that reduce execution cycles by up to 11.7\% (on average) compared with conventional enumeration. For the calibrated sparse workloads, the cost model predicts execution cycles within 7\% of hardware measurements.}
 \end{abstract}
 
+\ccsdesc[500]{Software and its engineering~Compilers}
+\ccsdesc[300]{Software and its engineering~Source code generation}
+\ccsdesc[300]{Computer systems organization~Parallel architectures}
+\keywords{wafer-scale engine, Cerebras CS-3, block dataflow, equality saturation, cost model, code generation,
+  sparse linear algebra}
+
 \maketitle
-% Running heads without the conference tag (``ICS '27, 2027''). acmart prints the tag at the left of even pages and
-% at the right of odd pages; the review line numbers ride on the same fields, so they are kept. The short title
-% and the authors stay. Delete these four lines to get the acmart heads back.
-\makeatletter
-\fancyhead[LE]{\ACM@linecountL}
-\fancyhead[RO]{\ACM@linecountR}
-\makeatother
 
 \input{sec1_intro.tex}
 \input{sec2_background.tex}
@@ -70,6 +71,7 @@
 \input{sec6_compiler.tex}
 \input{sec7_eval.tex}
 \input{sec8_conclusion.tex}
-\input{refs_draft.tex}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
 
 \end{document}
