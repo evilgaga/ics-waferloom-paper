@@ -16,22 +16,26 @@
   \Description{Overview of WaferLoom, showing the three input forms,
   optional design search, compilation, verification, execution,
   and offline cost model calibration.}
-  \caption{Overview of WaferLoom. The user specifies the computation,
-  problem and target parameters (left).
-  The Block Dataflow Builder constructs a block DAG with homes
-  \stg{1} (Section~\ref{sec:frontends}).
-  The Identity Search Engine extracts and maps candidates
-  \stg{2} and ranks feasible candidates using a calibrated
-  cost model \stg{3} (Section~\ref{sec:closure}).
-  Fixed designs bypass the search.
-  The CSL Code Generator lowers communication \stg{4},
-  selects a carrier \stg{5}, generates tile kernels \stg{6},
-  and verifies the result \stg{7}
-  (Section~\ref{sec:carriers}).
-  The resulting CSL package (right) can be executed on the
-  CS-3 or the simulator. Execution on the CS-3 provides the
-  final hardware correctness check, and measured cycles
-  calibrate the cost model offline (dashed arrow).}
+  % [2026-12-05] Caption shortened to two sentences; the previous caption is kept below.
+  % \caption{Overview of WaferLoom. The user specifies the computation,
+  % problem and target parameters (left).
+  % The Block Dataflow Builder constructs a block DAG with homes
+  % \stg{1} (Section~\ref{sec:frontends}).
+  % The Identity Search Engine extracts and maps candidates
+  % \stg{2} and ranks feasible candidates using a calibrated
+  % cost model \stg{3} (Section~\ref{sec:closure}).
+  % Fixed designs bypass the search.
+  % The CSL Code Generator lowers communication \stg{4},
+  % selects a carrier \stg{5}, generates tile kernels \stg{6},
+  % and verifies the result \stg{7}
+  % (Section~\ref{sec:carriers}).
+  % The resulting CSL package (right) can be executed on the
+  % CS-3 or the simulator. Execution on the CS-3 provides the
+  % final hardware correctness check, and measured cycles
+  % calibrate the cost model offline (dashed arrow).}
+  \caption{Overview of WaferLoom: the block DAG builder \stg{1}, the identity search with the cost model
+  \stg{2}\stg{3} and the CSL code generator \stg{4} to \stg{7} turn the user's specification into a package for
+  the CS-3 or the simulator. Measured cycles calibrate the cost model offline (dashed arrow).}
   \label{fig:pipeline}
 \end{figure*}
 % https://drive.google.com/file/d/17Iz4k4W-CEmC0UJgsAMzWS-aZ2CJwJ43/view?usp=sharing
