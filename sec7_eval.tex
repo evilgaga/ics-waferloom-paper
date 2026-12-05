@@ -173,10 +173,10 @@ We use three metrics.
                & $4{\times}4$ & $256^2$ plaw12             & 11,835 & 10,439 & 1.13 \\
                & $16{\times}16$ & $1024^2$ plaw12            & 6,712 & 5,262 & 1.28 \\
     \addlinespace
-    SpMM (f16) & $8{\times}8$ & d05, $N{=}8$               & 104,456$^*$ & 17,315$^\ddagger$ & 6.03 \\
-               & $8{\times}8$ & d05, $N{=}32$              & 230,472$^*$ &  &  \\
+    SpMM (f16) & $8{\times}8$ & d05, $N{=}8$               & 104,456$^*$ & 14,967$^\ddagger$ & 6.98 \\
+               & $8{\times}8$ & d05, $N{=}32$              & 230,472$^*$ & 18,376$^\ddagger$ & 12.54 \\
                & $8{\times}8$ & plaw12, $N{=}8$            & 87,320$^{*\P}$ & 8,900$^\ddagger$ & 9.81 \\
-               & $8{\times}8$ & plaw12, $N{=}32$           & 188,112$^*$ &  &  \\
+               & $8{\times}8$ & plaw12, $N{=}32$           & 188,112$^*$ & 12,782$^\ddagger$ & 14.72 \\
     \addlinespace
     3D Jacobi  & $8{\times}8$ & $Z{=}32$, $T{=}10$         & 7,745$^\dagger$ & 6,070 & 1.28 \\
                & $8{\times}8$ & $Z{=}64$, $T{=}10$         & 11,582$^\dagger$ & 9,086 & 1.27 \\
@@ -211,8 +211,8 @@ Table~\ref{tab:results} shows the performance comparison between our results and
 configuration.
 
 \paragraph{Kernels.}
-The generated code is faster than the baseline in 20 of the 23 measured kernel configurations, by 1.03 to
-9.81$\times$. Three mechanisms produce these gains. (1)~The search fits the partition to the data. HLRS holds one
+The generated code is faster than the baseline in 22 of the 25 measured kernel configurations, by 1.03 to
+14.72$\times$. Three mechanisms produce these gains. (1)~The search fits the partition to the data. HLRS holds one
 row strip per PE, so its heaviest strip sets its time. On dwt\_512 its PEs take from 156 to 21,915 cycles, and the
 searched design, a nonzero-balanced cut after a reordering, takes 3,700 (5.92$\times$); on R-MAT the factor is
 4.30. The cut matters inside one kernel as well: on plaw12 the uniform cut takes 11,555 cycles, the
@@ -334,17 +334,19 @@ time.
 \label{sec:eval-search}
 % ---- Outline of 7.3 (general -> specific -> general; same frame as 7.4) ----
 % P0  What is measured and the answer: the extracted design against the best enumerated design on the same matrix,
-%     grid and window. Extracted is faster on both measured matrices (-11.7%, -5.4%); four of the sparse designs of
-%     Table 4 come from the extractor.
+%     grid and window. Extracted is faster on both measured matrices (-11.7%, -5.4%); all 7 sparse designs of Table 4
+%     chosen from a measured top four are extracted.
 % P1  Results.
 %     1) Fig. 8: gap per matrix, CS-3 bars and model circles; plaw6, plaw24 measured; west0497, dwt_512, gre_512
 %        model only (-29%, -33%, -44%, unreordered), CS-3 pending (batch15).
 %     2) Size of the gap and its causes, by impact: (1) reduction-tree shape outside every enumeration axis;
 %        (2) cut points and per-column pipelining depth; reordering (nnzsnake) closes most of the gap, so the
 %        advantage is largest on unreordered matrices.
-%     3) Designs of Table 4 that come from the extractor: SpMV d05, west0497, dwt_512, SpMM plaw12 N=8; for
-%        west0497 and the SpMM the model ranked an enumerated design first. Strategy: one candidate pool, one model,
-%        measure the top four.
+%     3) Search size and the designs of Table 4 that come from the extractor. Pool per configuration: 24 enumerated
+%        + 20-53 extracted = 44-77 candidates; 7 configurations with a measured top four (SpMV d05, west0497,
+%        dwt_512, SpMM x4): 437 priced, 269 extracted, 28 measured; the fastest is extracted in all 7; the model put
+%        an enumerated design first in 4 (west0497, SpMM plaw12 N=8, d05 N=8, d05 N=32). Strategy: one pool, one
+%        model, measure the top four.
 % P2  Future work: extraction for dense kernels and stencils; a pipelining-depth term so extracted designs rank
 %     first without measurement; report extraction time.
 % P3  Closing: the closure holds faster designs than the enumeration and the extractor finds them.
@@ -361,8 +363,8 @@ time.
 
 This section tests the claim of Section~\ref{sec:closure}: the extractor finds designs in the closure that the
 enumeration does not contain and that run faster. On both matrices measured so far the extracted design beats the
-best enumerated one, by 11.7 and 5.4\%, and four of the sparse designs in Table~\ref{tab:results} come from the
-extractor.
+best enumerated one, by 11.7 and 5.4\%, and all seven sparse designs of Table~\ref{tab:results} that come
+from a measured top four are extracted designs.
 
 \paragraph{Extracted against enumerated.}
 Each pair runs the extracted design and the best enumerated design on the same matrix, grid and timing window
@@ -379,12 +381,18 @@ chain and differ only there. Reordering the rows by nonzeros closes most of the 
 when the matrix is used in its given order.
 
 \paragraph{Extracted designs in the final results.}
-The extractor also feeds the candidate pool of every sparse configuration in Table~\ref{tab:results}. Among the
-configurations whose top four were measured, the fastest design comes from the extractor in four: SpMV on d05,
-west0497 and dwt\_512, and SpMM on plaw12 with $N{=}8$. In two of them, west0497 and the SpMM, the model ranked an
-enumerated design first, and the extracted design was its third. Extracted and enumerated designs therefore share
-one pool, one model ranks them, and the top four are measured, so a model error does not discard an extracted
-design.
+The extractor also feeds the candidate pool of every sparse configuration in Table~\ref{tab:results}. For each
+configuration the search builds one pool from two sources. The enumeration contributes 24 points: two reduction
+trees, two row splits and three pipelining depths, with and without reordering. The extractor contributes the
+optima of its dynamic program, which covers every contiguous reduction tree (429 on eight columns), a depth of 1,
+2 or 4 per column and up to 28 cut points per column boundary; it runs under 18 settings of the model constants
+for each row split, and the distinct optima form 20 to 53 candidates. The model ranks the whole pool, 44 to 77
+candidates per configuration, and the four best distinct designs are measured. Seven sparse configurations report
+a design chosen this way: SpMV on d05, west0497 and dwt\_512, and the four SpMM configurations. Across them the
+search priced 437 candidates, 269 of them extracted, and measured 28. In all seven the fastest design is an
+extracted one. The model ranked an enumerated design first in four of them, west0497 and three of the SpMM
+configurations, and placed the extracted winner third or fourth. One shared pool, one model and four measured
+candidates therefore keep every extracted design in reach of the final result.
 
 \paragraph{Future work on the search.}
 The extractor covers the reduction trees and cuts of the sparse kernels; extending it to the dense kernels and the
@@ -398,14 +406,15 @@ In short, the closure contains faster designs than the enumeration, and the extr
 \label{sec:eval-model}
 % ---- Outline of 7.4 (general -> specific -> general) ----
 % P0  What is measured and the answer: model cycles vs measured cycles for every Table 4 setting the model prices,
-%     and the rank the model gives to the measured-fastest candidate. Kernels within 10% in 12 of 15 settings;
-%     applications 2.6-23x under; model's first is the fastest in 7 of 9; measuring the top four absorbs the rest.
-% P1  Gap per setting (Fig. 9): kernels rms log error 0.116, 0.73-1.10; applications 2.6-23x.
+%     and the rank the model gives to the measured-fastest candidate. Kernels within 10% in 11 of 17 settings;
+%     applications 2.6-23x under; model's first is the fastest in 7 of 10; measuring the top four absorbs the rest.
+% P1  Gap per setting (Fig. 9): 17 kernel settings, rms log error 0.147, 0.69-1.06; applications 2.6-23x.
 %     Causes by impact: (1) per-step fixed cost of the stencil applications not priced; (2) GEMV synchronous
 %     carrier priced from chain-carrier fit points (31-36% high on two of three); (3) pipelining depth priced too cheap
 %     (west0497, SpMM d05 xp=4); (4) placement (mirror band 13-14% in the fit, LU n=128 6%).
-% P2  Rank of the measured-fastest candidate: rank 1 in 7 of 9 top-4 configurations; west0497 and SpMM plaw12 N=8
-%     at rank 3 (first 21% and 11% slower), both from the pipelining depth. Strategy: measure the top four.
+% P2  Rank of the measured-fastest candidate: rank 1 in 7 of 10 top-4 configurations; misses west0497 (rank 3, 21%),
+%     SpMM plaw12 N=8 (rank 3, 11%), SpMM d05 N=8 (rank 4, 16%); N=32 SpMM: model's first 14% / 2% slower. All from
+%     the pipelining depth. Strategy: measure the top four (the SDK 2.10 simulator ranks them in the silicon order).
 % P3  Future work on the model: per-step cost (batch18), pipelining-depth term, carrier-specific GEMV points,
 %     placement term, memory estimate.
 % P4  Closing: the model is accurate enough to rank kernels, not to price applications.
@@ -421,33 +430,35 @@ In short, the closure contains faster designs than the enumeration, and the extr
 
 This section asks two questions of the cost model: how far its cycle count is from the measured one, and how
 high it ranks the candidate that runs fastest. For the kernels the model is within 10\% of the measured cycles
-in 12 of 15 settings, and its first candidate is the fastest in 7 of 9 configurations; for the stencil
+in 11 of 17 settings, and its first candidate is the fastest in 7 of 10 configurations; for the stencil
 applications it predicts 2.6 to 23$\times$ too few cycles. The search therefore trusts the model to narrow the
 candidates and measures the last four.
 
 \paragraph{Gap per setting.}
 Figure~\ref{fig:model} divides the measured cycles of each reported design by the model's prediction for it.
-One model with one set of constants, fit jointly on 30 CS-3 points, prices every kernel. On the 15 kernel
-settings the ratio runs from 0.73 to 1.10, with a root mean square log error of 0.116. On the nine application
+One model with one set of constants, fit jointly on 30 CS-3 points, prices every kernel. On the 17 kernel
+settings the ratio runs from 0.69 to 1.06, with a root mean square log error of 0.147. On the nine application
 settings it runs from 2.6 to 23. Cholesky $n{=}256$ and GEMM use structure-specific emitters and the 3D Jacobi
-column emitter has no model, so these rows are absent; LU $n{=}256$, SpMV on $16{\times}16$ and the $N{=}32$
-SpMM wait for their runs. Four causes explain the gaps, in decreasing size. First, the model does not price the
+column emitter has no model, so these rows are absent; LU $n{=}256$ and SpMV on $16{\times}16$ wait for their
+runs. Four causes explain the gaps, in decreasing size. First, the model does not price the
 fixed cost of a time step in the stencil applications, the completion tasks, segment hand-offs and
 synchronisation of an exchange round of Section~\ref{sec:eval-hand}; this cost alone is several times the
 priced work. Second, the GEMV builds run the synchronous carrier, while the GEMV fit points ran the chain
 carrier, so for two of the three settings the model predicts 31 to 36\% more cycles than the run takes. Third, the model prices a deeper
-pipelining of the dense operand as cheaper than silicon runs it: the $N{=}8$ SpMM on d05 with four segments runs
-10\% above its prediction, and west0497 10\% below. Fourth, placement: the mirror-band layout runs 13 to 14\%
+pipelining of the dense operand as cheaper than silicon runs it, so the shallow designs run below their
+prediction: the four SpMM designs by 3 to 31\%, and west0497 by 10\%. Fourth, placement: the mirror-band layout runs 13 to 14\%
 above the model in the fit, and LU at $n{=}128$ 6\%.
 
 \paragraph{Rank of the fastest candidate.}
 The search uses the model to rank, so the measure that matters is the rank the model gives to the candidate with
-the fewest measured cycles. In the nine configurations where all four candidates ran, that candidate is the
-model's first, or ties with it, in seven. In the two others it is the model's third: on west0497 the model's
-first runs 21\% slower, and on the SpMM on plaw12 with $N{=}8$ 11\% slower. Both misses come from the pipelining
-depth, the third cause above. The search does not trust the first candidate alone: it measures the four best
-distinct designs and reports the fastest (Section~\ref{sec:eval-setup}), which recovers both misses in
-Table~\ref{tab:results}.
+the fewest measured cycles. In the ten configurations where all four candidates ran, that candidate is the
+model's first, or ties with it, in seven. In the three others it is the model's third or fourth: the model's
+first runs 21\% slower on west0497, 11\% slower on the SpMM on plaw12 with $N{=}8$ and 16\% slower on the SpMM
+on d05 with $N{=}8$. In the two $N{=}32$ SpMM configurations the model's first is again slower than a later
+candidate, by 14 and 2\%. All these misses come from the pipelining depth, the third cause above. The search
+therefore measures the four best distinct designs and reports the fastest (Section~\ref{sec:eval-setup}), which
+recovers every miss in Table~\ref{tab:results}. The SDK simulator ranks the same candidates in the silicon order,
+so it can stand in for the hardware in this last step.
 
 \paragraph{Future work on the model.}
 Each cause points to a term the model lacks. A per-step cost for the stencil applications, fit on the
@@ -462,7 +473,7 @@ and it does not yet price the per-step cost that decides the stencil application
 \paragraph{Summary.}
 Generated code beats the hand-written kernels where the search has a cut to move or the carrier a size to keep,
 and loses where a PE waits or the generated tile runs at 2.3 to 2.6$\times$ its formula. The extractor's designs
-beat the enumeration on both matrices run so far and supply four of the reported sparse designs, the model ranks
+beat the enumeration on both matrices run so far and supply seven of the reported sparse designs, the model ranks
 kernel designs well enough that measuring four candidates finds the fastest, and the memory of a PE sets the
 largest size of a kernel on a fixed grid.
 
