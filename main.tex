@@ -3,6 +3,42 @@
 \documentclass[sigconf,review,anonymous]{acmart}
 \usepackage{xspace}
 \usepackage{graphicx,amsmath,microtype,booktabs,array,pifont,xcolor}
+% [2026-12-05] listings for Listings 1 and 2 (Sections 4 and 6).
+\usepackage{listings}
+% [2026-12-06] enumitem for the tighter contribution list in Section 1.
+\usepackage{enumitem}
+% [2026-12-06] tcolorbox for the boxed design ideas in the Section 3 draft.
+\usepackage[most]{tcolorbox}
+% [2026-12-06] Listing style: syntax colors for CSL and the input forms, light background, line numbers in Listing 2.
+%OLD \lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,frame=tb,framesep=2pt,xleftmargin=0pt,aboveskip=4pt,belowskip=2pt,showstringspaces=false,breaklines=true,mathescape=false}
+\definecolor{lstkw}{RGB}{0,51,153}
+\definecolor{lstbi}{RGB}{128,0,96}
+\definecolor{lstty}{RGB}{0,110,60}
+\definecolor{lstcm}{RGB}{110,110,110}
+\definecolor{lststr}{RGB}{160,40,0}
+\definecolor{lstbg}{RGB}{246,246,246}
+\lstdefinelanguage{CSL}{
+  alsoletter={@},
+  morekeywords=[1]{@as,@get_dsd,@set_dsd_length,@increment_dsd_offset,@fmacs,@fmovs,@fadds,@fmuls,@fsubs,@mov32,@activate,@block,@unblock},
+  morekeywords=[2]{fn,const,var,while,if,else,for,return,param,task,comptime,import_module},
+  morekeywords=[3]{void,i16,u16,i32,u32,f16,f32,bool},
+  morecomment=[l]{//},morestring=[b]",sensitive=true}
+\lstdefinelanguage{WLspec}{
+  morekeywords=[2]{for,in},
+  morekeywords=[3]{Stmt,StencilApp,Phase},
+  morekeywords=[4]{chol,trsm,gemm,syrk},
+  morecomment=[l]{\#},morestring=[b]",sensitive=true}
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,
+  frame=tb,framerule=0.4pt,rulecolor=\color{black!45},framesep=2pt,
+  backgroundcolor=\color{lstbg},
+  keywordstyle=\color{lstbi},
+  keywordstyle=[2]\bfseries\color{lstkw},
+  keywordstyle=[3]\color{lstty},
+  keywordstyle=[4]\color{lstbi},
+  commentstyle=\color{lstcm},stringstyle=\color{lststr},
+  numberstyle=\tiny\color{black!45},numbersep=4pt,
+  xleftmargin=0pt,framexleftmargin=0pt,
+  aboveskip=4pt,belowskip=2pt,showstringspaces=false,breaklines=true,mathescape=false}
 % Stage numbers as in Figure 1: black circle, white digit (pifont \ding{182}..\ding{188} = 1..7).
 \newcommand{\stg}[1]{\raisebox{-0.5pt}{\ding{\numexpr181+#1\relax}}}
 % Typography of coined terms, functions and code (paper/STYLE.md rule 17).
@@ -19,8 +55,10 @@
 \newcommand{\sys}{\textsc{\sysname}\xspace}
 % \wq{...}: text revised on wq's request; purple in the draft, remove the wrapper on acceptance.
 \definecolor{wqpurple}{RGB}{120,40,170}
-% draft: \newcommand{\wq}[1]{{\color{wqpurple}#1}}
-\newcommand{\wq}[1]{#1}
+\colorlet{WQPURPLE}{wqpurple}% section titles are upper-cased by acmart
+% [2026-12-06] Purple turned back on for the exemplar restyle: \wq{...} now marks only the text changed in this pass.
+%   (Earlier \wq wrappers in the body text were accepted and removed.)  For the clean version use \newcommand{\wq}[1]{#1}.
+\newcommand{\wq}[1]{{\color{wqpurple}#1}}
 \definecolor{sdiblue}{RGB}{0,80,200}
 % draft: \newcommand{\sdi}[1]{{\color{sdiblue}#1}}
 \newcommand{\sdi}[1]{#1}
@@ -54,25 +92,48 @@
 
 %\wq{A program for the Cerebras CS-3 is written by hand: for each class of processing element (PE), the user writes the routes, the queues, the message protocol and the arithmetic. The published designs for a single operation, the sparse product, differ in how they distribute operands and reduce partial results, and each was derived by hand for particular matrices. We present WaferLoom, a search and a compiler for static block dataflow on the CS-3 that asks which of the correct designs for a computation runs fastest on the machine. The user writes an index statement, a block recurrence or a stencil equation. Each lowers to a block DAG in which every block has a home PE, and all communication is derived from the homes. Six algebraic identities on block ranges define a closure of equivalent programs, and a mechanical check confirms that the four published sparse-product designs are members of it. An extractor picks candidates from the closure, and a cost model calibrated on CS-3 runs ranks those that fit the register, memory, queue and colour budgets of a PE. The compiler lowers the selected member to routes and colours, emits CSL through a role program of constant code size, generates every tile kernel, and verifies the package in five stages.} \textcolor{red}{add pending results}
 %abstract rewritten by Sheng Di. Please double-check it.
-\sdi{Wafer-scale architectures offer unprecedented parallelism and communication bandwidth, yet achieving high performance remains challenging due to the tightly coupled design space of data placement, computation scheduling, communication patterns, and stringent hardware resource constraints. Existing approaches largely rely on hand-crafted implementations or optimization within predefined algorithmic structures, limiting their adaptability to diverse workloads and input characteristics. We propose \sys, a hardware-aware design-space exploration and compilation framework for static block-structured computations on the Cerebras CS-3. The key innovation of \sys is to formulate parallel implementation design as a correctness-preserving search over a unified space of mathematically equivalent programs. Specifically, we introduce six block-level algebraic transformation rules that unify previously independently developed sparse-product algorithms and enable the discovery of alternative implementations beyond conventional design-space enumeration. We develop a hardware-calibrated cost model that captures computation, communication, and synchronization costs while enforcing architectural resource constraints. To overcome the scalability limitations of conventional code generation, we further introduce a constant-size role-based program representation that enables automated generation of communication routes, protocols, and computational kernels. We evaluate \sys on eight computational kernels and three scientific applications. Preliminary results demonstrate speedups of up to 3.47$\times$ over existing implementations, while the proposed search discovers designs that reduce execution cycles by up to 11.7\% (on average) compared with conventional enumeration. For the calibrated sparse workloads, the cost model predicts execution cycles within 7\% of hardware measurements.}
+% [2026-12-06] "Preliminary results demonstrate" -> "The results demonstrate" (approved by the user).
+% [2026-12-05] Numbers updated to Section 7. Previous values: eight kernels; up to 3.47x; up to 11.7% (on average);
+% "For the calibrated sparse workloads, the cost model predicts execution cycles within 7% of hardware measurements."
+% [2026-12-06] Exemplar restyle (T10/Unity abstract shape: problem, system, key idea, techniques, results); the
+% previous abstract by Sheng Di is kept below as a comment.
+% \sdi{Wafer-scale architectures offer unprecedented parallelism and communication bandwidth, yet achieving high performance remains challenging due to the tightly coupled design space of data placement, computation scheduling, communication patterns, and stringent hardware resource constraints. Existing approaches largely rely on hand-crafted implementations or optimization within predefined algorithmic structures, limiting their adaptability to diverse workloads and input characteristics. We propose \sys, a hardware-aware design-space exploration and compilation framework for static block-structured computations on the Cerebras CS-3. The key innovation of \sys is to formulate parallel implementation design as a correctness-preserving search over a unified space of mathematically equivalent programs. Specifically, we introduce six block-level algebraic transformation rules that unify previously independently developed sparse-product algorithms and enable the discovery of alternative implementations beyond conventional design-space enumeration. We develop a hardware-calibrated cost model that captures computation, communication, and synchronization costs while enforcing architectural resource constraints. To overcome the scalability limitations of conventional code generation, we further introduce a constant-size role-based program representation that enables automated generation of communication routes, protocols, and computational kernels. We evaluate \sys on seven computational kernels and three scientific applications. The results demonstrate a median speedup of 1.30$\times$ and speedups of up to 14.72$\times$ over existing implementations, while the proposed search discovers designs that reduce execution cycles by up to 11.7\% compared with conventional enumeration. On the kernels, the cost model predicts execution cycles with a root-mean-square log error of 0.147, and its first candidate is the fastest design in seven of ten configurations.}
+\wq{Wafer-scale engines offer massive parallelism and on-chip bandwidth, but a program for the Cerebras CS-3 must
+fix by hand the data placement, the routes, the message protocol and the kernel of every processing element (PE).
+The published designs of even one operation, the sparse product, differ in how they distribute operands and
+reduce partial results, and each was derived for particular inputs. We present \sys, a hardware-aware search and
+compiler for static block-structured computations on the CS-3. The key idea of \sys is to treat the design of a
+wafer program as a correctness-preserving search over equivalent block dataflow programs. Six algebraic
+identities on block ranges generate this space, and the four published sparse-product designs are members of it.
+A cost model calibrated on the CS-3 ranks the candidates that fit the register, memory, queue and color budgets
+of a PE, and a code generator emits CSL as a role program of constant code size with generated routes and protocols
+and LLM-generated tile kernels. On seven kernels and three scientific applications, \sys achieves a median speedup of
+1.30$\times$ and up to 14.72$\times$ over the strongest published implementations. Its search finds designs that
+take up to 11.7\% fewer cycles than an enumeration, and the first candidate of its cost model is the fastest
+design in seven of ten configurations.}
 \end{abstract}
 
-\ccsdesc[500]{Software and its engineering~Compilers}
-\ccsdesc[300]{Software and its engineering~Source code generation}
-\ccsdesc[300]{Computer systems organization~Parallel architectures}
-\keywords{wafer-scale engine, Cerebras CS-3, block dataflow, equality saturation, cost model, code generation,
-  sparse linear algebra}
+% [2026-12-06] CCS Concepts and Keywords removed from the first page on request; restore for the camera-ready.
+%\ccsdesc[500]{Software and its engineering~Compilers}
+%\ccsdesc[300]{Software and its engineering~Source code generation}
+%\ccsdesc[300]{Computer systems organization~Parallel architectures}
+%\keywords{wafer-scale engine, Cerebras CS-3, block dataflow, equality saturation, cost model, code generation,
+%  sparse linear algebra}
 
 \maketitle
 
 \input{sec1_intro.tex}
 \input{sec2_background.tex}
-\input{sec3_overview.tex}
+\input{sec3_coreidea.tex}
 \input{sec4_frontends.tex}
 \input{sec5_search.tex}
 \input{sec6_compiler.tex}
 \input{sec7_eval.tex}
-\input{sec8_conclusion.tex}
+% [2026-12-06] Exemplar restyle: Discussion (8) and Related work (9) are sections of their own; the conclusion is now
+% sec10_conclusion.tex (sec8_conclusion.tex is kept but no longer input).
+\input{sec8_discussion.tex}
+\input{sec9_related.tex}
+\input{sec10_conclusion.tex}
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
 

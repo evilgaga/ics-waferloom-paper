@@ -1,0 +1,56 @@
+% Section 9: Related work.  [2026-12-06] EXEMPLAR RESTYLE: moved here from Section 2.2, as in Unity, T10 and Elk,
+% where related work follows the evaluation.  Paragraphs are unchanged except where marked with \wq{...}.
+% The pre-2026-12-05 text of these paragraphs is in sec2_background.tex of the original zip.
+
+\section{\wq{Related work}}
+\label{sec:related}
+
+\paragraph{Hand-written implementations for the WSE\@.}
+\wq{Each published implementation fixes one design in its source: the official CSL
+examples~\cite{csl-examples}, WaferLLM's MeshGEMM and MeshGEMV~\cite{waferllm}, a community LU~\cite{sandoval-lu}
+and the sparse designs of Section~\ref{sec:intro}~\cite{hlrs-spmv,cerespmm,shah-spmm}.} Luczynski et al.~\cite{hpdc24} and the Bine
+trees~\cite{bine} optimize the reduction tree itself. At the application level, the Cerebras Labs SDK offers
+Tungsten and Paint~\cite{tungsten}. \wq{\sys treats these designs as points of one space
+(\S\ref{sec:members}) and uses those with available code as baselines (\S\ref{sec:eval}).}
+
+\paragraph{Compilers for the WSE and for spatial architectures.}
+Existing compilers generate code from a higher-level input, and each takes the algorithm as given.
+SpaDA~\cite{spada} and \code{wse-stencil}~\cite{wse-stencil} compile stencil programs to CSL with one mapping
+of the domain. P3Z compiles lossy compressors, and every PE runs the whole compressor on its own
+block~\cite{p3z}. csl++ adds structured coroutines to CSL~\cite{cslpp}. Fabrica translates CUDA kernels to CSL
+with an LLM agent~\cite{fabrica}, and WaferTetris studies free-form mappings of a workload onto the
+wafer~\cite{wafertetris}. Among spatial architectures, Spatial explores the parameters of a design for FPGAs
+and CGRAs~\cite{spatial}, Plasticine is a reconfigurable architecture for parallel patterns~\cite{plasticine},
+and Dalorex runs every task on the tile that holds its data~\cite{dalorex}. \sys
+starts one level higher, from the equation. It searches over equivalent algorithms as well as mappings, ranks
+them with a cost model calibrated on the machine, and covers sparse products, factorizations and stencils in
+one pipeline.
+
+\wq{\paragraph{Compilers for inter-core connected AI chips.}
+T10 partitions DNN operators across the cores of the Graphcore IPU and rotates tensor tiles between them in a
+compute-shift pattern, guided by a cost model~\cite{t10}. Elk extends this line to chips with off-chip HBM and
+trades per-core execution, inter-core exchange and off-chip loading against each other~\cite{elk}. TileLoom maps
+tile-based kernels onto the cores and on-chip network of a spatial dataflow accelerator with a performance
+model~\cite{tileloom}. These compilers choose partitions and data-movement plans for each operator as given. \sys
+also searches over algebraically equivalent forms of the computation, and it targets the compile-time routes
+and colors of the WSE fabric.}
+
+\paragraph{Tensor compilers and distributed linear algebra.}
+The design space that \sys searches has a long history on clusters. SUMMA~\cite{summa} and the 2.5D
+algorithms~\cite{solomonik-25d} are points of this space for the dense product. Halide separates an algorithm
+from its schedule~\cite{halide}, and TACO compiles sparse and dense tensor expressions~\cite{taco}. DISTAL and
+SpDISTAL let the user describe the data distribution and the computation distribution of a tensor
+expression~\cite{distal,spdistal}. ATLAS and OSKI tune kernels automatically for a machine~\cite{atlas,oski}.
+In these systems the user or an empirical search selects the design. \sys derives the designs from algebraic
+identities and selects one with a cost model calibrated on the wafer.
+
+\paragraph{Search techniques.}
+\sys builds on equality saturation. An e-graph stores every term reachable by a set of rewrite rules and merges
+the terms that the rules prove equal~\cite{egg}, and egglog adds Datalog rules and a query language on top of
+it~\cite{egglog}. SPORES applies equality saturation to linear algebra expressions and selects the cheapest
+equivalent expression~\cite{spores}. \wq{Unity represents algebraic transformations and parallelization as substitutions on one parallel computation graph and optimizes them jointly for distributed DNN training~\cite{unity}; \sys makes the same joint move for block dataflow on the wafer.} \sys applies it to the distribution of a computation on the wafer and
+writes its six identities on block ranges as egglog rules. The saturated e-graph defines the search
+space and tests the membership of a published design (Section~\ref{sec:identities}). Equality saturation,
+cost models and static dataflow are established techniques. The contribution of \sys is their combination for
+block dataflow on the WSE, from the equation to verified CSL.
+

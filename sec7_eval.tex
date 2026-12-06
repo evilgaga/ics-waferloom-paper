@@ -12,12 +12,21 @@
 \section{Evaluation}
 \label{sec:eval}
 
-Stage~\stg{7} of Figure~\ref{fig:pipeline} runs every package on a CS-3 and feeds the cycle counts back into the
-constants of stage~\stg{3}. This section answers three questions. (1)~Where does generated code beat hand-written
-code, where does it lose, and why (\ref{sec:eval-hand})? (2)~Does the closure search find a better point than the
-enumeration (\ref{sec:eval-search})? (3)~How accurate is the cost model (\ref{sec:eval-model})?
+% [2026-12-06] EXEMPLAR RESTYLE: question list up front (Unity, T10); subsections renamed after the questions;
+%   lowering choices and generation cost moved to their own subsection (7.5); the summary paragraph removed;
+%   7.6 Discussion moved to Section 8 (sec8_discussion.tex).  Previous opening:
+% Stage~\stg{7} of Figure~\ref{fig:pipeline} runs every package on a CS-3 and feeds the cycle counts back into the
+% constants of stage~\stg{3}. This section answers three questions. (1)~Where does generated code beat hand-written
+% code, where does it lose, and why (\ref{sec:eval-hand})? (2)~Does the closure search find a better point than the
+% enumeration (\ref{sec:eval-search})? (3)~How accurate is the cost model (\ref{sec:eval-model})?
+\wq{We evaluate \sys on a CS-3 and answer four questions:
+(1)~How does the generated code perform against the strongest hand-written implementations, and why does it
+win or lose (\S\ref{sec:eval-hand})?
+(2)~Does the closure search find faster designs than an enumeration (\S\ref{sec:eval-search})?
+(3)~How accurately does the cost model predict and rank designs (\S\ref{sec:eval-model})?
+(4)~What do the lowering choices contribute, and what does generation cost (\S\ref{sec:eval-lowering})?}
 
-\subsection{Setup}
+\subsection{\wq{Experimental setup}}
 \label{sec:eval-setup}
 
 \textbf{a) Platform and inputs.}
@@ -25,7 +34,10 @@ The hardware runs use the Cerebras CS-3 (WSE-3) of the ALCF AI Testbed. Time is 
 is about 1\,ns. The dense inputs are random matrices. The sparse inputs are synthetic matrices with a power-law
 pattern (plaw) or a uniform pattern (d05), an R-MAT matrix, and matrices of the SuiteSparse collection. The
 stencils and the applications start from generated initial fields. All values are f32, and
-Table~\ref{tab:results} marks the f16 workloads.
+Table~\ref{tab:results} marks the f16 workloads. These inputs cover uniform, power-law and structured nonzero
+distributions. Most configurations run on an $8{\times}8$ PE grid, the grid that the color scheme of the role
+carrier covers (\wq{Section~\ref{sec:discussion}}). The SpMV, GEMV and GEMM rows add $4{\times}4$, $16{\times}16$ and
+$256{\times}256$ grids.
 
 % [Tse-Ting, 2026-12-04] Previous baseline description retained for reference.
 % \paragraph{b) Baselines.}
@@ -47,6 +59,12 @@ The released Tungsten code runs on the simulator of the
 Cerebras Labs SDK, so the application comparison is simulator against simulator: ours on the SDK 2.10 simulator,
 Tungsten on its own. On the eight application configurations that run on both, the SDK 2.10 simulator is within
 1--4\% of the hardware.
+
+For Cholesky, LU, GEMV, SpMV and SpMM, \sys emits the four best distinct designs under the cost model, runs all
+four, and reports the fastest. A baseline runs in its published configuration. Table~\ref{tab:results} marks the
+conditions that differ between rows: baselines with their own timers ($^*$), baselines ported to the WSE-3
+($^\dagger$), rows with two of three runs ($^\P$), and rows from a structure-specific emitter ($^\S$). The runs of
+one package differ by at most 0.9\%.
 
 % [Tse-Ting, 2026-12-04] Original Table 3 retained for reference.
 % \begin{table}[t]
@@ -124,93 +142,268 @@ We use three metrics.
   single-run window, and Table~\ref{tab:results} marks the baselines that use their own timers.
   (2)~Speedup: the baseline cycles over our cycles. 
 
-  \item \textbf{Generation cost.} We report the wall time of each stage of Figure~\ref{fig:pipeline} and the size of the
-  generated code in lines of CSL.
+  \item \textbf{Generation cost.} We report the wall time of the search, of the code generation and of the checks, and the
+  size of the generated code in lines of CSL.
   \item \textbf{Model accuracy.} We use two measures to evaluate how precisely our cost model
   (Section~\ref{sec:cost}) predicts the performance: (1)~the root mean square of the log error,
   $\sqrt{\frac{1}{K}\sum_{k=1}^{K}\ln^{2}(m_k/c_k)}$, where $m_k$ and $c_k$ are the model cycles and the measured
   cycles of package $k$, and (2)~the rank that the model gives to the candidate with the fewest measured cycles.
 \end{itemize}
 
-\subsection{Performance against hand-written code}
+\subsection{\wq{End-to-end performance}}
 \label{sec:eval-hand}
 
+% \begin{table}[t]
+%   \caption{Cycles of the generated code against the baselines of Table~\ref{tab:main}. Speedup is baseline cycles
+%   over ours.}
+%   \label{tab:results}
+%   \footnotesize
+%   \setlength{\tabcolsep}{2pt}
+%   \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lllrrr@{}}
+%     \toprule
+%     Workload & PEs & Input & Baseline & Ours & Speedup \\
+%     \midrule
+%     Cholesky   & $8{\times}8$ & $n{=}64$                   & 32,595 & 60,533 & 0.54 \\
+%                & $8{\times}8$ & $n{=}128$                  & 173,476 & 173,691 & 1.00 \\
+%                & $8{\times}8$ & $n{=}256$                  & 981,359 & 821,621 & 1.19 \\
+%     \addlinespace
+%     LU         & $8{\times}8$ & $n{=}64$                   & 80,184$^\dagger$ & 51,852 & 1.55 \\
+%                & $8{\times}8$ & $n{=}128$                  & 340,230$^\dagger$ & 177,134 & 1.92 \\
+%                & $8{\times}8$ & $n{=}256$                  & 1,676,990$^{\dagger\P}$ & 1,073,370 & 1.56 \\
+%     \addlinespace
+%     GEMM (f16) & $8{\times}8$ & $n{=}64$                   & 6,043 & 6,217$^\S$ & 0.97 \\
+%                & $8{\times}8$ & $n{=}128$                  & 19,032 & 18,534$^\S$ & 1.03 \\
+%                & $256{\times}256$ & $n{=}4096$                 & 607,121 & 425,994$^\S$ & 1.43 \\
+%     \addlinespace
+%     GEMV (f16) & $8{\times}8$ & $64{\times}64$             & 258 & 220 & 1.17 \\
+%                & $8{\times}8$ & $256{\times}256$           & 644 & 604 & 1.07 \\
+%                & $16{\times}16$ & $256{\times}256$           & 404 & 351 & 1.15 \\
+%     \addlinespace
+%     SpMV       & $8{\times}8$ & $512^2$, plaw12            & 9,321 & 6,978 & 1.34 \\
+%                & $8{\times}8$ & $512^2$, d05               & 11,879 & 10,411 & 1.14 \\
+%                & $8{\times}8$ & $512^2$, R-MAT             & 26,875 & 6,243 & 4.30 \\
+%                & $8{\times}8$ & west0497                   & 4,839 & 2,114 & 2.29 \\
+%                & $8{\times}8$ & dwt\_512                   & 21,915 & 3,700 & 5.92 \\
+%                & $4{\times}4$ & $256^2$, plaw12            & 11,835 & 10,439 & 1.13 \\
+%                & $16{\times}16$ & $1024^2$, plaw12           & 6,712 & 5,262 & 1.28 \\
+%     \addlinespace
+%     SpMM (f16) & $8{\times}8$ & d05, $N{=}8$               & 104,456$^*$ & 14,967 & 6.98 \\
+%                & $8{\times}8$ & d05, $N{=}32$              & 230,472$^*$ & 18,376 & 12.54 \\
+%                & $8{\times}8$ & plaw12, $N{=}8$            & 87,320$^{*\P}$ & 8,900 & 9.81 \\
+%                & $8{\times}8$ & plaw12, $N{=}32$           & 188,112$^*$ & 12,782 & 14.72 \\
+%     \addlinespace
+%     3D Jacobi  & $8{\times}8$ & $Z{=}32$, $T{=}10$         & 7,745$^\dagger$ & 6,070 & 1.28 \\
+%                & $8{\times}8$ & $Z{=}64$, $T{=}10$         & 11,582$^\dagger$ & 9,086 & 1.27 \\
+%                & $8{\times}8$ & $Z{=}128$, $T{=}10$        & 19,752$^\dagger$ & 14,906 & 1.33 \\
+%     \midrule
+%     Heat       & $4{\times}6$ & $t{=}2$, $T{=}30$          & 7,669 & 14,894 & 0.51 \\
+%                & $8{\times}8$ & $t{=}4$, $T{=}30$          & 11,223 & 18,043 & 0.62 \\
+%                & $8{\times}8$ & $t{=}8$, $T{=}30$          & 25,786 & 36,002 & 0.72 \\
+%     Gray-Scott & $2{\times}2$ & $t{=}4$, $T{=}10$          & 15,761 & 19,410 & 0.81 \\
+%                & $4{\times}4$ & $t{=}4$, $T{=}10$          & 16,013 & 20,290 & 0.79 \\
+%                & $4{\times}4$ & $t{=}8$, $T{=}10$          & 41,699 & 50,970 & 0.82 \\
+%     SWE        & $8{\times}8$ & $t{=}1$, $T{=}50$          & 24,467 & 30,061 & 0.81 \\
+%                & $2{\times}2$ & $t{=}4$, $T{=}50$          & 131,192 & 73,285 & 1.79 \\
+%                & $8{\times}8$ & $t{=}4$, $T{=}50$          & 131,192 & 87,210 & 1.50 \\
+%     \bottomrule
+%   \end{tabular*}
+
+%   \smallskip
+%   \raggedright
+%   PEs: the PE grid. $n$: matrix order. $N$: columns of the dense operand. $Z$: column
+%   depth per PE. $t$: tile edge. $T$: time steps. Applications: simulator on both sides (ours: SDK 2.10, kernel
+%   window; Tungsten: Labs simulator, first to last instruction of each compute PE). $^\dagger$Baseline ported to the
+%   WSE-3 routing rules and the SDK 2.10 syntax, its arithmetic unchanged. $^*$CereSpMM's own timers: the largest
+%   per-PE sum of its broadcast, compute and reduce phases. $^\P$Two of three runs.
+%   $^\S$Structure-specific emitter of the MeshGEMM structure and of its 2.5D form.
+% \end{table}
+
+% [Tse-Ting, 2026-12-05] Polished Table 4: improved typography, workload grouping, numerical alignment, and table notes; all experimental data preserved.
 \begin{table}[t]
-  \caption{Cycles of the generated code against the baselines of Table~\ref{tab:main}. Speedup is baseline cycles
-  over ours.}
+  \caption{Cycles of the generated code against the baselines of
+    Table~\ref{tab:main}. Speedup is baseline cycles over ours.}
   \label{tab:results}
+  \centering
   \footnotesize
   \setlength{\tabcolsep}{2pt}
-  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lllrrr@{}}
+
+  \begin{tabular*}{\columnwidth}{
+    @{\extracolsep{\fill}}
+    lll
+    r<{\hspace{7pt}}
+    r<{\hspace{4pt}}
+    r
+    @{}}
+
     \toprule
-    Workload & PEs & Input & Baseline & Ours & Speedup \\
+
+    \textbf{Workload} &
+    \textbf{PEs} &
+    \textbf{Input} &
+    \textbf{Baseline} &
+    \textbf{Ours} &
+    \textbf{Speedup} \\
+
     \midrule
-    Cholesky   & $8{\times}8$ & $n{=}64$                   & 32,595 & 60,533 & 0.54 \\
-               & $8{\times}8$ & $n{=}128$                  & 173,476 & 173,691 & 1.00 \\
-               & $8{\times}8$ & $n{=}256$                  & 981,359 & 821,621 & 1.19 \\
-    \addlinespace
-    LU         & $8{\times}8$ & $n{=}64$                   & 80,184$^\dagger$ & 51,852 & 1.55 \\
-               & $8{\times}8$ & $n{=}128$                  & 340,230$^\dagger$ & 177,134 & 1.92 \\
-               & $8{\times}8$ & $n{=}256$                  & 1,676,990$^{\dagger\P}$ & 1,073,370 & 1.56 \\
-    \addlinespace
-    GEMM (f16) & $8{\times}8$ & $n{=}64$                   & 6,043 & 6,217$^\S$ & 0.97 \\
-               & $8{\times}8$ & $n{=}128$                  & 19,032 & 18,534$^\S$ & 1.03 \\
-               & $256{\times}256$ & $n{=}4096$                 & 607,121 & 425,994$^\S$ & 1.43 \\
-    \addlinespace
-    GEMV (f16) & $8{\times}8$ & $64{\times}64$             & 258 & 220 & 1.17 \\
-               & $8{\times}8$ & $256{\times}256$           & 644 & 604 & 1.07 \\
-               & $16{\times}16$ & $256{\times}256$           & 404 & 351 & 1.15 \\
-    \addlinespace
-    SpMV       & $8{\times}8$ & $512^2$, plaw12            & 9,321 & 6,978 & 1.34 \\
-               & $8{\times}8$ & $512^2$, d05               & 11,879 & 10,411 & 1.14 \\
-               & $8{\times}8$ & $512^2$, R-MAT             & 26,875 & 6,243 & 4.30 \\
-               & $8{\times}8$ & west0497                   & 4,839 & 2,114 & 2.29 \\
-               & $8{\times}8$ & dwt\_512                   & 21,915 & 3,700 & 5.92 \\
-               & $4{\times}4$ & $256^2$, plaw12            & 11,835 & 10,439 & 1.13 \\
-               & $16{\times}16$ & $1024^2$, plaw12           & 6,712 & 5,262 & 1.28 \\
-    \addlinespace
-    SpMM (f16) & $8{\times}8$ & d05, $N{=}8$               & 104,456$^*$ & 14,967 & 6.98 \\
-               & $8{\times}8$ & d05, $N{=}32$              & 230,472$^*$ & 18,376 & 12.54 \\
-               & $8{\times}8$ & plaw12, $N{=}8$            & 87,320$^{*\P}$ & 8,900 & 9.81 \\
-               & $8{\times}8$ & plaw12, $N{=}32$           & 188,112$^*$ & 12,782 & 14.72 \\
-    \addlinespace
-    3D Jacobi  & $8{\times}8$ & $Z{=}32$, $T{=}10$         & 7,745$^\dagger$ & 6,070 & 1.28 \\
-               & $8{\times}8$ & $Z{=}64$, $T{=}10$         & 11,582$^\dagger$ & 9,086 & 1.27 \\
-               & $8{\times}8$ & $Z{=}128$, $T{=}10$        & 19,752$^\dagger$ & 14,906 & 1.33 \\
+
+    \multicolumn{6}{@{}l}{\textit{Kernels}} \\
+
+    \textbf{Cholesky}
+    & $8{\times}8$ & $n{=}64$
+    & 32,595 & 60,533 & 0.54 \\
+    & $8{\times}8$ & $n{=}128$
+    & 173,476 & 173,691 & 1.00 \\
+    & $8{\times}8$ & $n{=}256$
+    & 981,359 & 821,621 & 1.19 \\
+
+    \addlinespace[2pt]
+
+    \textbf{LU}
+    & $8{\times}8$ & $n{=}64$
+    & 80,184\rlap{$^\dagger$} & 51,852 & 1.55 \\
+    & $8{\times}8$ & $n{=}128$
+    & 340,230\rlap{$^\dagger$} & 177,134 & 1.92 \\
+    & $8{\times}8$ & $n{=}256$
+    & 1,676,990\rlap{$^{\dagger\P}$} & 1,073,370 & 1.56 \\
+
+    \addlinespace[2pt]
+
+    \textbf{GEMM (f16)}
+    & $8{\times}8$ & $n{=}64$
+    & 6,043 & 6,217\rlap{$^\S$} & 0.97 \\
+    & $8{\times}8$ & $n{=}128$
+    & 19,032 & 18,534\rlap{$^\S$} & 1.03 \\
+    & $256{\times}256$ & $n{=}4096$
+    & 607,121 & 425,994\rlap{$^\S$} & 1.43 \\
+
+    \addlinespace[2pt]
+
+    \textbf{GEMV (f16)}
+    & $8{\times}8$ & $64{\times}64$
+    & 258 & 220 & 1.17 \\
+    & $8{\times}8$ & $256{\times}256$
+    & 644 & 604 & 1.07 \\
+    & $16{\times}16$ & $256{\times}256$
+    & 404 & 351 & 1.15 \\
+
+    \addlinespace[2pt]
+
+    \textbf{SpMV}
+    & $8{\times}8$ & $512^2$, plaw12
+    & 9,321 & 6,978 & 1.34 \\
+    & $8{\times}8$ & $512^2$, d05
+    & 11,879 & 10,411 & 1.14 \\
+    & $8{\times}8$ & $512^2$, R-MAT
+    & 26,875 & 6,243 & 4.30 \\
+    & $8{\times}8$ & west0497
+    & 4,839 & 2,114 & 2.29 \\
+    & $8{\times}8$ & dwt\_512
+    & 21,915 & 3,700 & 5.92 \\
+    & $4{\times}4$ & $256^2$, plaw12
+    & 11,835 & 10,439 & 1.13 \\
+    & $16{\times}16$ & $1024^2$, plaw12
+    & 6,712 & 5,262 & 1.28 \\
+
+    \addlinespace[2pt]
+
+    \textbf{SpMM (f16)}
+    & $8{\times}8$ & d05, $N{=}8$
+    & 104,456\rlap{$^*$} & 14,967 & 6.98 \\
+    & $8{\times}8$ & d05, $N{=}32$
+    & 230,472\rlap{$^*$} & 18,376 & 12.54 \\
+    & $8{\times}8$ & plaw12, $N{=}8$
+    & 87,320\rlap{$^{*\P}$} & 8,900 & 9.81 \\
+    & $8{\times}8$ & plaw12, $N{=}32$
+    & 188,112\rlap{$^*$} & 12,782 & 14.72 \\
+
+    \addlinespace[2pt]
+
+    \textbf{3D Jacobi}
+    & $8{\times}8$ & $Z{=}32$, $T{=}10$
+    & 7,745\rlap{$^\dagger$} & 6,070 & 1.28 \\
+    & $8{\times}8$ & $Z{=}64$, $T{=}10$
+    & 11,582\rlap{$^\dagger$} & 9,086 & 1.27 \\
+    & $8{\times}8$ & $Z{=}128$, $T{=}10$
+    & 19,752\rlap{$^\dagger$} & 14,906 & 1.33 \\
+
     \midrule
-    Heat       & $4{\times}6$ & $t{=}2$, $T{=}30$          & 7,669 & 21,978 & 0.35 \\
-               & $8{\times}8$ & $t{=}4$, $T{=}30$          & 11,223 & 23,471 & 0.48 \\
-               & $8{\times}8$ & $t{=}8$, $T{=}30$          & 25,786 & 41,154 & 0.63 \\
-    Gray-Scott & $2{\times}2$ & $t{=}4$, $T{=}10$          & 15,761 & 23,805 & 0.66 \\
-               & $4{\times}4$ & $t{=}4$, $T{=}10$          & 16,013 & 25,141 & 0.64 \\
-               & $4{\times}4$ & $t{=}8$, $T{=}10$          & 41,699 & 54,774 & 0.76 \\
-    SWE        & $8{\times}8$ & $t{=}1$, $T{=}50$          & 24,467 & 78,755 & 0.31 \\
-               & $2{\times}2$ & $t{=}4$, $T{=}50$          & 131,192 & 106,028 & 1.24 \\
-               & $8{\times}8$ & $t{=}4$, $T{=}50$          & 131,192 & 135,955 & 0.96 \\
+
+    \multicolumn{6}{@{}l}{\textit{Applications}} \\
+
+    \textbf{Heat}
+    & $4{\times}6$ & $t{=}2$, $T{=}30$
+    & 7,669 & 14,894 & 0.51 \\
+    & $8{\times}8$ & $t{=}4$, $T{=}30$
+    & 11,223 & 18,043 & 0.62 \\
+    & $8{\times}8$ & $t{=}8$, $T{=}30$
+    & 25,786 & 36,002 & 0.72 \\
+
+    \addlinespace[2pt]
+
+    \textbf{Gray-Scott}
+    & $2{\times}2$ & $t{=}4$, $T{=}10$
+    & 15,761 & 19,410 & 0.81 \\
+    & $4{\times}4$ & $t{=}4$, $T{=}10$
+    & 16,013 & 20,290 & 0.79 \\
+    & $4{\times}4$ & $t{=}8$, $T{=}10$
+    & 41,699 & 50,970 & 0.82 \\
+
+    \addlinespace[2pt]
+
+    \textbf{SWE}
+    & $8{\times}8$ & $t{=}1$, $T{=}50$
+    & 24,467 & 30,061 & 0.81 \\
+    & $2{\times}2$ & $t{=}4$, $T{=}50$
+    & 131,192 & 73,285 & 1.79 \\
+    & $8{\times}8$ & $t{=}4$, $T{=}50$
+    & 131,192 & 87,210 & 1.50 \\
+
     \bottomrule
   \end{tabular*}
 
-  \smallskip
+  \par\smallskip
   \raggedright
-  PEs: the PE grid. $n$: matrix order. $N$: columns of the dense operand. $Z$: column
-  depth per PE. $t$: tile edge. $T$: time steps. Applications: simulator on both sides (ours: SDK 2.10, kernel
-  window; Tungsten: Labs simulator, first to last instruction of each compute PE). $^\dagger$Baseline ported to the
-  WSE-3 routing rules and the SDK 2.10 syntax, its arithmetic unchanged. $^*$CereSpMM's own timers: the largest
-  per-PE sum of its broadcast, compute and reduce phases. $^\P$Two of three runs.
-  $^\S$Structure-specific emitter of the MeshGEMM structure and of its 2.5D form.
+
+  \textbf{Parameters.}
+  PEs: the PE grid.
+  $n$: matrix order.
+  $N$: columns of the dense operand.
+  $Z$: column depth per PE.
+  $t$: tile edge.
+  $T$: time steps.
+
+  \par\smallskip
+
+  \textbf{Applications:}
+  simulator on both sides
+  (ours: SDK 2.10, kernel window;
+  Tungsten: Labs simulator, first to last
+  instruction of each compute PE).
+
+  \par\smallskip
+
+  \textbf{Notes.}
+  $^\dagger$\,Baseline ported to the WSE-3 routing rules
+  and the SDK 2.10 syntax, its arithmetic unchanged.
+  $^*$\,CereSpMM's own timers: the largest per-PE sum
+  of its broadcast, compute and reduce phases.
+  $^\P$\,Two of three runs.
+  $^\S$\,Structure-specific emitter of the MeshGEMM
+  structure and of its 2.5D form.
 \end{table}
 
-Table~\ref{tab:results} shows the performance comparison between our results and the baseline for every
-configuration.
+\wq{Table~\ref{tab:results} compares the generated code with the baseline in every configuration.}
 
 \textbf{Kernels.}
-The generated code is faster than the baseline in 23 of the 26 measured kernel configurations, by 1.03 to
-14.72$\times$. Three mechanisms produce these gains. (1)~The search fits the partition to the data. HLRS holds one
+The generated code is faster than the baseline in 23 of the 26 measured kernel configurations, and the median
+speedup over all 26 is 1.30$\times$. In the 22 configurations with a common timing window the speedups reach
+5.92$\times$. The four SpMM rows compare against CereSpMM's own timers and range from 6.98 to 14.72$\times$.
+Three mechanisms produce these gains. (1)~The search fits the partition to the data. HLRS holds one
 row strip per PE, so its heaviest strip sets its time. On dwt\_512 its PEs take from 156 to 21,915 cycles, and the
 searched design, a nonzero-balanced cut after a reordering, takes 3,700 (5.92$\times$); on R-MAT the factor is
-4.30. The cut matters inside one kernel as well: on plaw12 the uniform cut takes 11,555 cycles, the
-nonzero-balanced cut 9,087 and the cut after the reordering 7,238 in an earlier build, and the searched design of
-Table~\ref{tab:results} 6,978. (2)~The compiler
+4.30. The cut matters inside one kernel as well. In one batch of packages on plaw12, the uniform cut takes 11,555
+cycles, the nonzero-balanced cut 9,087 and the cut after the reordering 7,238. The design of
+Table~\ref{tab:results} comes from the current generator with the searched tree and takes 6,978. (2)~The compiler
 communicates whole blocks and keeps the code size constant. The official Cholesky sends one message per rank-one
 step, so its message count grows with $n$. The generated schedule works on $8{\times}8$ blocks and sends one panel
 per level. The role carrier links it at $n{=}256$, where Cholesky reaches 1.19$\times$ and LU 1.56$\times$. (3)~The lowering fuses the
@@ -218,27 +411,32 @@ reduction into blocking stream operations. A GEMV package is straight-line code 
 tree takes 220 cycles against 258 for MeshGEMV. On GEMM at $256^2$ PEs the 2.5D member of the closure reaches
 1.43$\times$.
 
-Two kernel configurations run behind the baseline, Cholesky at $n{=}64$ (0.54$\times$) and GEMM at $n{=}64$
-(0.97$\times$). The first cause is waiting at small sizes. In the profiled role build of Cholesky at $n{=}64$ a PE
+Three kernel configurations stay at or behind the baseline: Cholesky at $n{=}64$ (0.54$\times$) and at
+$n{=}128$ (1.00$\times$), and GEMM at $n{=}64$ (0.97$\times$). The first cause is waiting at small sizes. In the profiled role build of Cholesky at $n{=}64$ a PE
 spends 17\% of its time in tile operations, 13\% in the protocol and 70\% idle, as it waits for the panel of its level. The
 official rank-one kernel keeps every PE busy on one column at a time. The ratio rises to 1.00 at $n{=}128$ and to
 1.19 at $n{=}256$. The second cause is the generated tile kernel. On GEMM at $n{=}64$ the generic path with
 generated tiles takes 17,271 cycles against 6,043 for WaferLLM. The GEMM rows of Table~\ref{tab:results}
 therefore use an emitter specific to the MeshGEMM structure, and the tile kernel is a replaceable module of the
-pipeline.
+pipeline. The other 23 kernel rows come from the generic pipeline, and 21 of them are faster than the baseline.
 
 \textbf{Applications.}
-The generated SWE is faster than Tungsten at $t{=}4$ on the $2{\times}2$ grid (1.24$\times$) and close to it on
-the $8{\times}8$ grid (0.96$\times$). Two mechanisms help the applications. The lowering fuses the phases of a
-time step into one exchange round. The generated tile kernel sweeps the tile in one dimension and runs 1.30 to
-1.72$\times$ faster than the row-by-row form. The other configurations run at 0.31 to 0.76$\times$ of Tungsten.
-The cause is a fixed cost per time step. In steady state heat takes about 732 cycles per step against 251 for
-Tungsten, and SWE 1,575 against 489 (per-step counts as defined in Section~\ref{sec:eval-setup}; Tungsten's own
-timer, which samples a different window, prints 502 for heat). The excess hardly depends on the tile: over the
-runs of $T{=}30$ the generated heat spends 477, 408 and 512 cycles per step more than Tungsten at $t{=}2$, 4 and 8, while the work per step
-grows sixteenfold, so the ratio rises with the tile edge, from 0.35 at $t{=}2$ to 0.63 at $t{=}8$. SWE at $t{=}1$
-pays most: the SDK 2.10 compiler allows a PE 16 segment registers, so its three fields are exchanged one at a
-time.
+Kernels and applications load the compiler in two different ways. A kernel runs one block DAG once: each PE
+receives a few large blocks, and every message carries much work. An application repeats a small step $T$ times:
+each PE updates $t^2$ cells and exchanges its halo with its four neighbors in every step, so each fixed cost of a
+step recurs $T$ times. The generated SWE is faster than Tungsten at $t{=}4$, by 1.79$\times$ on the $2{\times}2$
+grid and 1.50$\times$ on the $8{\times}8$ grid, and the other configurations run at 0.51 to 0.82$\times$ of
+Tungsten. Two compiler mechanisms set these numbers. First, the lowering merges the segment boundaries that wait on
+nothing and sends short messages as blocking moves, so a step runs as straight-line code; the step of SWE at
+$t{=}1$ falls from 1,516 to 601 cycles against 489 for Tungsten (per-step counts as defined in
+Section~\ref{sec:eval-setup}). Second, the tile kernel of a small tile runs as straight-line scalar code with
+constant offsets, which takes another 10\% off the step of heat at $t{=}2$. The remaining gap of heat is a fixed
+cost per step. On large tiles the generated heat pays 10.6 cycles per cell and step against 9.6 for Tungsten, and
+720 fixed cycles per step against 270, so Tungsten's step over ours rises from 0.51 at $t{=}2$ to 0.87 at
+$t{=}32$. Gray-Scott spends most of its step in the arithmetic of its two coupled fields: its step takes about 1.7
+times Tungsten's at every tile, and its totals reach 0.79 to 0.82 because Tungsten's window also holds a start-up
+of 4,200 to 11,700 cycles. In short, the generated code matches or beats Tungsten where a step carries enough work
+per cell, and the fixed cost of a step decides the small tiles.
 
 % ---- Previous text of this subsection (before the kernels / applications rewrite), kept for reference ----
 % Table~\ref{tab:results} shows the performance comparision between our results and baseline of every configuration. 
@@ -323,7 +521,7 @@ time.
 % (Section~\ref{sec:carriers}). The generic f16 GEMM against WaferLLM moves the other way, from 0.35 at $n{=}64$ to
 % 0.14 at $n{=}128$ (batch5), because the generic tile kernel is the gap and its share grows with $n$.}
 
-\subsection{The search claim}
+\subsection{\wq{Effectiveness of the closure search}}
 \label{sec:eval-search}
 % ---- Outline of 7.3 (general -> specific -> general; same frame as 7.4) ----
 % P0  What is measured and the answer: the extracted design against the best enumerated design on the same matrix,
@@ -355,7 +553,7 @@ time.
 \end{figure}
 
 This section tests the claim of Section~\ref{sec:closure}: the extractor finds designs in the closure that the
-enumeration does not contain and that run faster. On both matrices measured so far the extracted design beats the
+enumeration does not contain and that run faster. On the two matrices measured on the CS-3 the extracted design beats the
 best enumerated one, by 11.7 and 5.4\%, and all seven sparse designs of Table~\ref{tab:results} that come
 from a measured top four are extracted designs.
 
@@ -365,13 +563,35 @@ Each pair runs the extracted design and the best enumerated design on the same m
 of 0.9\% and the model predicts the same direction. On plaw6 the extracted design takes 5,903 cycles against
 6,688 ($-11.7\%$, model $-10.4\%$), and on plaw24 11,204 against 11,846 ($-5.4\%$, model $-7.7\%$), three
 identical runs each on CS-3. On the three SuiteSparse matrices the model predicts larger gaps, 29\% on west0497,
-33\% on dwt\_512 and 44\% on gre\_512, and the runs are in progress.
+33\% on dwt\_512 and 44\% on gre\_512, and Figure~\ref{fig:search} shows them as model values.
 % TODO(wl): batch15 -- fill the CS-3 bars of west0497, dwt_512 and gre_512.
 Two causes produce the gap, in decreasing size. The first is the shape of the reduction tree: on west0497 and
 gre\_512 the extracted trees nest chain and binary steps, a shape on no axis of the enumeration. The second is the
 cut and the pipelining depth per column, which the extractor chooses per matrix; on dwt\_512 both sides use a
 chain and differ only there. Reordering the rows by nonzeros closes most of the gap, so the extractor matters most
-when the matrix is used in its given order.
+when the matrix is used in its given order. Table~\ref{tab:steps} follows the model cycles of the SpMV design through
+these steps on the five $8{\times}8$ matrices of Table~\ref{tab:results}. The reordering gives the largest step.
+The extractor gains 1 to 33\% in the given order and up to 2\% after the reordering.
+
+\begin{table}[t]
+  \caption{Model cycles of the best enumerated and the extracted SpMV design on the $8{\times}8$ grid, in the given
+  row order and after the reordering. The last column is the measured design of Table~\ref{tab:results}.}
+  \label{tab:steps}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+    \toprule
+           & \multicolumn{2}{c}{Given order} & \multicolumn{2}{c}{Reordered} & \\
+    Matrix & Enum. & Extr. & Enum. & Extr. & CS-3 \\
+    \midrule
+    plaw12    & 8,349  & 7,880  & 6,658  & 6,658  & 6,978 \\
+    d05       & 12,525 & 12,353 & 10,598 & 10,426 & 10,411 \\
+    R-MAT     & 8,240  & 6,972  & 6,018  & 5,933  & 6,243 \\
+    west0497  & 7,640  & 5,387  & 2,336  & 2,338  & 2,114 \\
+    dwt\_512  & 13,920 & 9,347  & 3,862  & 3,829  & 3,700 \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
 
 \textbf{Extracted designs in the final results.}
 The extractor also feeds the candidate pool of every sparse configuration in Table~\ref{tab:results}. For each
@@ -387,12 +607,6 @@ extracted one. The model ranked an enumerated design first in four of them, west
 configurations, and placed the extracted winner third or fourth. One shared pool, one model and four measured
 candidates therefore keep every extracted design in reach of the final result.
 
-\textbf{Future work on the search.}
-The extractor covers the reduction trees and cuts of the sparse kernels; extending it to the dense kernels and the
-stencils is the next step. A pipelining-depth term in the model (Section~\ref{sec:eval-model}) would rank the
-extracted designs first without measurement. The time the extraction takes should also be reported beside the
-cycle counts.
-
 In short, the closure contains faster designs than the enumeration, and the extractor finds them.
 
 \subsection{Cost model accuracy}
@@ -400,9 +614,9 @@ In short, the closure contains faster designs than the enumeration, and the extr
 % ---- Outline of 7.4 (general -> specific -> general) ----
 % P0  What is measured and the answer: model cycles vs measured cycles for every Table 4 setting the model prices,
 %     and the rank the model gives to the measured-fastest candidate. Kernels within 10% in 11 of 17 settings;
-%     applications 2.6-23x under; model's first is the fastest in 7 of 10; measuring the top four absorbs the rest.
-% P1  Gap per setting (Fig. 9): 17 kernel settings, rms log error 0.147, 0.69-1.06; applications 2.6-23x.
-%     Causes by impact: (1) per-step fixed cost of the stencil applications not priced; (2) GEMV synchronous
+%     applications priced 1.2-2.2x their measured cycles; model's first is the fastest in 7 of 10; measuring the top four absorbs the rest.
+% P1  Gap per setting (Fig. 9): 17 kernel settings, rms log error 0.147, 0.69-1.06; applications 0.46-0.82 (measured/model).
+%     Causes by impact: (1) application tile kernels priced with the dense constants (up to 2x over); (2) GEMV synchronous
 %     carrier priced from chain-carrier fit points (31-36% high on two of three); (3) pipelining depth priced too cheap
 %     (west0497, SpMM d05 xp=4); (4) placement (mirror band 13-14% in the fit, LU n=128 6%).
 % P2  Rank of the measured-fastest candidate: rank 1 in 7 of 10 top-4 configurations; misses west0497 (rank 3, 21%),
@@ -415,7 +629,7 @@ In short, the closure contains faster designs than the enumeration, and the extr
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig/fig9_model.pdf}
-  \Description{Ratio of measured to model cycles against model cycles, kernels near 1, applications 2.6 to 23}
+  \Description{Ratio of measured to model cycles against model cycles, kernels near 1, applications 0.46 to 0.82}
   \caption{Measured over model cycles for each setting of Table~\ref{tab:results}; filled points are kernels on
   CS-3, open points applications on the simulator.}
   \label{fig:model}
@@ -424,18 +638,21 @@ In short, the closure contains faster designs than the enumeration, and the extr
 This section asks two questions of the cost model: how far its cycle count is from the measured one, and how
 high it ranks the candidate that runs fastest. For the kernels the model is within 10\% of the measured cycles
 in 11 of 17 settings, and its first candidate is the fastest in 7 of 10 configurations; for the stencil
-applications it predicts 2.6 to 23$\times$ too few cycles. The search therefore trusts the model to narrow the
+applications it predicts 1.2 to 2.2$\times$ the measured cycles. The search therefore trusts the model to narrow the
 candidates and measures the last four.
 
 \textbf{Gap per setting.}
 Figure~\ref{fig:model} divides the measured cycles of each reported design by the model's prediction for it.
 One model with one set of constants, fit jointly on 30 CS-3 points, prices every kernel. On the 17 kernel
-settings the ratio runs from 0.69 to 1.06, with a root mean square log error of 0.147. On the nine application
-settings it runs from 2.6 to 23. The role builds of Cholesky and LU at $n{=}256$ and the GEMM emitter lie outside the fit, and the 3D
-Jacobi column emitter has no model, so these rows are absent; SpMV on $16{\times}16$ waits for its runs. Four causes explain the gaps, in decreasing size. First, the model does not price the
-fixed cost of a time step in the stencil applications, the completion tasks, segment hand-offs and
-synchronisation of an exchange round of Section~\ref{sec:eval-hand}; this cost alone is several times the
-priced work. Second, the GEMV builds run the synchronous carrier, while the GEMV fit points ran the chain
+settings the ratio runs from 0.69 to 1.06, with a root mean square log error of 0.147. The four dense settings are
+designs of the fit set, measured in separate runs, and their error is 0.042. The 13 GEMV, SpMV and SpMM settings
+lie outside the fit set, and their error is 0.166. On the nine application
+settings it runs from 0.46 to 0.82, with the time steps priced over all $T$ repetitions. The figure covers the settings that the model prices. The role builds of Cholesky and LU at $n{=}256$, the GEMM
+emitter, the 3D Jacobi column emitter and SpMV on $16{\times}16$ lie outside this set. Four causes explain the gaps, in decreasing size. First, the tile kernels of the applications are priced with constants fitted on the dense kernels: a flat sweep
+with a constant coefficient takes the rate of a dense row operation whose scalar comes from memory, and a scalar
+statement of a small tile takes the scalar cost of a dense tile, so the model prices these kernels up to twice
+the measured cycles. Fitting the ten application points together with the 30 kernel points gives a root mean
+square log error of 0.157 on the applications and 0.118 overall. Second, the GEMV builds run the synchronous carrier, while the GEMV fit points ran the chain
 carrier, so for two of the three settings the model predicts 31 to 36\% more cycles than the run takes. Third, the model prices a deeper
 pipelining of the dense operand as cheaper than silicon runs it, so the shallow designs run below their
 prediction: the four SpMM designs by 3 to 31\%, and west0497 by 10\%. Fourth, placement: the mirror-band layout runs 13 to 14\%
@@ -452,54 +669,31 @@ therefore measures the four best distinct designs and reports the fastest (Secti
 recovers every miss in Table~\ref{tab:results}. The SDK simulator ranks the same candidates in the silicon order,
 so it can stand in for the hardware in this last step.
 
-\textbf{Future work on the model.}
-Each cause points to a term the model lacks. A per-step cost for the stencil applications, fit on the
-compute-only and communication-only builds of the applications, would close the largest gap. A pipelining-depth
-term fit on the top-four candidates would remove both ranking misses. GEMV needs fit points on the carrier it
-runs, and placement a term for the mirror band. The memory estimate also needs work, since five
-two-layer candidates failed at link time while the estimate put them within the budget of a PE.
-
 In short, the cost model ranks kernel designs well enough that measuring four candidates finds the fastest,
-and it does not yet price the per-step cost that decides the stencil applications.
+and it prices the tile kernels of the stencil applications up to twice their measured cycles.
 
-\textbf{Summary.}
-Generated code beats the hand-written kernels where the search has a cut to move or the carrier a size to keep,
-and loses where a PE waits or the generated tile runs at 2.3 to 2.6$\times$ its formula. The extractor's designs
-beat the enumeration on both matrices run so far and supply seven of the reported sparse designs, the model ranks
-kernel designs well enough that measuring four candidates finds the fastest, and the memory of a PE sets the
-largest size of a kernel on a fixed grid.
+\subsection{\wq{Lowering choices and generation cost}}
+\label{sec:eval-lowering}
 
-\subsection{Discussion}
-\label{sec:eval-discussion}
+\textbf{Lowering choices.}
+The emitter switches of Section~\ref{sec:two-carriers} ran as A/B pairs on Cholesky at $n{=}128$. Hoisted
+descriptors save 3.0\% of the cycles and pass-through routes 2.4\%. The direct completion protocol ties on
+Cholesky and costs 12\% on GEMV and 4.8\% on the stencil, so the generator selects it per kernel. The role carrier
+takes 1.14 to 1.15$\times$ the cycles of the unrolled carrier at $n{=}64$ and $n{=}128$, where both link, and it is
+the carrier that links at $n{=}256$.
 
-\textbf{Search space.}
-The closure is built from identities taken from prior knowledge. Decades of work on dense and sparse linear
-algebra supply these rules, and six of them cover the published WSE designs (Section~\ref{sec:members}). Other
-domains, such as data compression or the special operators of an LLM, extend the closure with new identities.
-Each new identity enters the e-graph as one rewrite rule. The cost model and the compiler work on the block DAG
-and stay as they are.
+\textbf{\wq{Compilation time and code size.}}
+The input of every workload is one statement with its grid and sizes. We time the generator on one core of a
+2.1\,GHz Xeon. For a sparse configuration the search takes 13 to 26 seconds, and the generation and the checks of
+a package take under one second. The package holds 11,800 to 13,300 lines of CSL, up to one program per PE. For Cholesky
+and LU at $n{=}64$ and $n{=}128$, search and generation take 9 to 27 seconds together, and the unrolled programs
+hold 4,900 to 30,600 lines. The role program of Cholesky holds 1,585 lines for both block sizes at $n{=}128$. The
+3D Jacobi and the applications take 1 to 12 seconds and hold 4,600 to 8,700 lines.
 
-\textbf{Code size for irregular computations.}
-For an irregular computation such as a sparse product, the schedule of a PE follows the nonzero pattern. The
-compiler emits the unrolled carrier, and every PE receives its own program file. The code volume grows with the
-grid, and at large scale these files repeat much of the same code. The role carrier keeps the code size constant
-for regular computations (Section~\ref{sec:two-carriers}). Its extension to sparse products is future work.
-
-\textbf{Optimality of the selected design.}
-The search selects the best candidate under the cost model. Its space holds the designs that the six identities
-derive, among them the published designs (Section~\ref{sec:members}). Two factors set the distance between the
-selected design and the optimum. The first is the accuracy of the cost model. The model separates two candidates
-when their gap exceeds its error (Section~\ref{sec:eval-model}). The second is the structure of the cost. The
-time of a wafer program is set by its slowest PE, and the time of a PE depends on the other PEs. A PE waits for
-their data and shares links with its neighbors. The best design of the whole is therefore a joint choice across
-all parts. The extractor uses a simplified cost that composes over the parts (Section~\ref{sec:extract}). An
-exact search prices every member of the closure, and their number grows exponentially with the grid.
-
-\textbf{Static patterns.}
-A package is compiled for one sparsity pattern. Iterative solvers and time stepping reuse one pattern many times
-and amortize the compilation. Value-dependent dataflow, such as pivoting, is a future extension.
-
-\textbf{Portability.}
-The cost constants are fitted on the CS-3 of this evaluation. A new machine takes a refit through the feedback
-from stage~\stg{7} to stage~\stg{3}. The identities and the block DAG are machine independent.
-Section~\ref{sec:conclusion} lists the limits on the grid size.
+% [2026-12-06] Summary paragraph removed in the exemplar restyle (each subsection ends with its own takeaway):
+% \textbf{Summary.}
+% Generated code beats the hand-written kernels where the search has a cut to move or the carrier a size to keep,
+% and loses where a PE waits or the generated tile runs at 2.3 to 2.6$\times$ its formula. The extractor's designs
+% beat the enumeration on the two matrices measured on the CS-3 and supply seven of the reported sparse designs, the model ranks
+% kernel designs well enough that measuring four candidates finds the fastest, and the memory of a PE sets the
+% largest size of a kernel on a fixed grid.

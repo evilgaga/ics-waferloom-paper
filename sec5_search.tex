@@ -1,188 +1,478 @@
-% Section 5: Search in the closure of six identities (I6 segment split added 2026-12-01, reduce_egraph.py R13) (stages 2 and 3 of Figure 1).  ICS format (ACM sigconf).
+% Section 5: Search in the closure of six identities (stages 2 and 3 of Figure 1).  ICS format (ACM sigconf).
 % Needs booktabs and array in the preamble.
-% Sources: spmv_egraph.py (I1..I5 as egglog rules, membership checks), spmv_extract.py (cut candidates, DP, top-K,
-% calib2 re-rank), sparse.py (enumeration axes, calibrated tile constants), layering.py (2.5D as a DAG rewrite,
-% RANK="lean"), compiler/cost_dag.py (simulate), experiments/fit_sparse.py (the ten-package fit),
-% experiments/README_experiments.md §19, §29-31, §33.  No numbers beyond Section 3; silicon evidence is Section 7.
+% Sources: spmv_egraph.py (I1..I5 as egglog rules, membership checks), reduce_egraph.py R13 (I6), spmv_extract.py
+% (cut candidates, the DP of Equation 1, the candidate set, re-rank by cost_dag.predict), sparse.py (enumeration
+% axes), layering.py (2.5D as a DAG rewrite, RANK="silicon"), compiler/cost_dag.py (simulate, predict; Equations 2
+% to 4), experiments/fit_unified.py (the 30-point joint fit).
+% Running example under the one model: PE(0,0) send post 45, product 2,204 (38 nonzeros x 58), post 45, fused add
+% post 45 = 2,339; PE(1,0) idles 476 cycles (cost_dag.simulate stats).
+% [2026-12-05] Restructured after the reference papers: problem and key insight first, Definition 2 (closure),
+% Equation 1 (extraction DP), Equations 2 to 4 (cost model), one model with one set of constants (the lean and
+% calib2 constant sets are retired, in line with Section 7.4), implementation status removed (the unfinished
+% transposed extractor and the dia proxy).  The previous text is kept at the end of this file as comments.
 % Style rules: paper/STYLE.md.
 
 \section{Identity Search Engine}
 \label{sec:closure}
 
-The Identity Search Engine (stages~\stg{2} and \stg{3} of Figure~\ref{fig:pipeline}) takes the block DAG with
-homes from Section~\ref{sec:frontends} and searches for an implementation. Algebraic identities rewrite block
-operations and their composition while preserving the mathematical result. The programs reachable under these
-rules define the search space. An extractor selects candidates from this space. Every candidate is placed on the grid, and its messages are
-derived from the homes. A calibrated cost model then ranks the candidates. The engine passes the selected feasible candidate to the CSL Code Generator
-(Section~\ref{sec:carriers}).
+Each published design of a sparse product on the WSE was derived by hand for particular matrices. Each fixes one
+data layout, one reduction order and one communication pattern. An enumeration over named axes reaches only the
+combinations its author lists. The key insight of \sys is that these designs are members of one closure: six
+algebraic identities on block ranges generate all of them from the user's statement. The Identity Search Engine
+(stages~\stg{2} and~\stg{3} of Figure~\ref{fig:pipeline}) therefore searches this closure. It encodes the identities
+in an e-graph, extracts candidates with a dynamic program, maps each candidate by the invariants of
+Section~\ref{sec:dag}, and ranks the mapped candidates with one cost model.
 
-The implementation decisions cover the data layout, the
-order of the computation, and the communication. The layout is (1)~the cut points of every index, (2)~the block
-coordinates and (3)~the format of every sparse tile. The order is (4)~the reduction trees and (5)~the layering of
-a recurrence. 
-The communication is (6)~the pipelining of an operand into segments. These choices act at two levels.
-At the block level, the six identities define equivalent decompositions and reduction structures; placement
-choices assign their blocks to PEs. The programs reachable from the statement form its \term{closure}, and each
-program in this set is a \term{member}. At the tile level, choosing a storage format changes the local kernel
-and its cost while retaining the block computation. The extractor selects candidate members, and the cost model
-ranks them using the cheapest supported format for each tile. The identities preserve results in exact arithmetic;
-the verification chain in Section~\ref{sec:verify} checks the numerical error of the generated floating-point programs.
-The published designs examined below correspond to members of this space. The code generator lowers the
-selected member subject to the target's resource constraints.
-This section gives the six identities (\ref{sec:identities}), shows that the published designs are members
-(\ref{sec:members}), describes the extractor that picks candidates from the closure (\ref{sec:extract}),
-and ends with the cost model that ranks them (\ref{sec:cost}).
+The identities generate the implementation decisions of a block computation. The layout decisions are the cut
+points of every index and the block coordinates. The order decisions are the reduction trees, the reordering of the
+matrix and the layering of a recurrence. The communication decision is the pipelining of an operand into segments.
+The format of every sparse tile is a local decision, and the cost model takes the cheapest supported format for each
+tile. The identities preserve the result in exact arithmetic, and the verification of Section~\ref{sec:verify}
+checks the floating-point error of the generated program. Section~\ref{sec:identities} defines the closure,
+Section~\ref{sec:members} shows that it covers the published designs, Section~\ref{sec:extract} extracts candidates
+from it, and Section~\ref{sec:cost} prices them.
 
 \subsection{Identities and the closure}
 \label{sec:identities}
 
+% \begin{table}[t]
+%   \caption{The six identities on block ranges, the design decision each generates, and a published Cerebras design
+%   that uses it.}
+%   \label{tab:identities}
+%   \footnotesize
+%   \setlength{\tabcolsep}{3pt}
+%   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.11\columnwidth}>{\raggedright\arraybackslash}p{0.41\columnwidth}>{\raggedright\arraybackslash}p{0.19\columnwidth}>{\raggedright\arraybackslash}p{0.21\columnwidth}@{}}
+%     \toprule
+%     Identity & Rewrite & Decision & Published design \\
+%     \midrule
+%     I1 column split & $\mathrm{blk}(c_0,c_1) = \mathrm{blk}(c_0,m) + \mathrm{blk}(m,c_1)$ & column cuts; segments of the operand on one PE & official SpMV (two segments of $x$), CereSpMM tiles \\
+%     \addlinespace
+%     I2 row split & $\mathrm{blk}(r_0,r_1) = {}$\newline $\mathrm{cat}(\mathrm{blk}(r_0,m),\mathrm{blk}(m,r_1))$ & row cuts & HLRS 1-D rows, CereSpMM tiles \\
+%     \addlinespace
+%     I3 commute add & $p + q = q + p$ & order of partials; tree shape with I1 & official SpMV (two trains meet), HLRS chain \\
+%     \addlinespace
+%     I4 permutation & $A x = \pi^{-1}\,\big((\pi A \pi^{\mathsf T})\,(\pi x)\big)$ & reordering of the matrix & official SpMV (external reorder) \\
+%     \addlinespace
+%     I5 transpose & $A X = \big(X^{\mathsf T} A^{\mathsf T}\big)^{\mathsf T}$ & the stationary operand & Shah $H$-stationary \\
+%     \addlinespace
+%     I6 segment split & $\sum_i p_i = \mathrm{cat}\big(\sum_i p_i[0{:}m],\ \sum_i p_i[m{:}]\big)$ & segments of the reduced vector, one tree each & reduce-scatter on a line \\
+%     \bottomrule
+%   \end{tabular}
+% \end{table}
+
+% [Tse-Ting, 2026-12-05] Polished Table 2: improved column layout, equation formatting, and readability; technical content preserved.
 \begin{table}[t]
-  \caption{The six identities on block ranges, the design decision each generates, and a published Cerebras design
-  that uses it.}
+  \caption{The six identities on block ranges, the design decision
+    each generates, and a published Cerebras design that uses it.}
   \label{tab:identities}
+  \centering
   \footnotesize
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.11\columnwidth}>{\raggedright\arraybackslash}p{0.41\columnwidth}>{\raggedright\arraybackslash}p{0.19\columnwidth}>{\raggedright\arraybackslash}p{0.21\columnwidth}@{}}
+  \renewcommand{\arraystretch}{1.06}
+
+  \begin{tabular}{@{}
+    >{\raggedright\arraybackslash}p{0.38\columnwidth}
+    >{\raggedright\arraybackslash}p{0.27\columnwidth}
+    >{\raggedright\arraybackslash}p{\dimexpr0.35\columnwidth-4\tabcolsep\relax}
+    @{}}
+
     \toprule
-    Identity & Rewrite & Decision & Published design \\
+
+    \textbf{Identity and rewrite} &
+    \textbf{Decision} &
+    \textbf{Published design} \\
+
     \midrule
-    I1 column split & $\mathrm{blk}(c_0,c_1) = \mathrm{blk}(c_0,m) + \mathrm{blk}(m,c_1)$ & column cuts; segments of the operand on one PE & official SpMV (two segments of $x$), CereSpMM tiles \\
-    \addlinespace
-    I2 row split & $\mathrm{blk}(r_0,r_1) = {}$\newline $\mathrm{cat}(\mathrm{blk}(r_0,m),\mathrm{blk}(m,r_1))$ & row cuts & HLRS 1-D rows, CereSpMM tiles \\
-    \addlinespace
-    I3 commute add & $p + q = q + p$ & order of partials; tree shape with I1 & official SpMV (two trains meet), HLRS chain \\
-    \addlinespace
-    I4 permutation & $A x = \pi^{-1}\,\big((\pi A \pi^{\mathsf T})\,(\pi x)\big)$ & reordering of the matrix & official SpMV (external reorder) \\
-    \addlinespace
-    I5 transpose & $A X = \big(X^{\mathsf T} A^{\mathsf T}\big)^{\mathsf T}$ & the stationary operand & Shah $H$-stationary \\
-    \addlinespace
-    I6 segment split & $\sum_i p_i = \mathrm{cat}\big(\sum_i p_i[0{:}m],\ \sum_i p_i[m{:}]\big)$ & segments of the reduced vector, one tree each & reduce-scatter on a line \\
+
+    \textbf{I1 Column split}\newline
+    \hspace*{2pt}$\mathrm{blk}(c_0,c_1) = {}$\newline
+    \hspace*{2pt}$\mathrm{blk}(c_0,m) + \mathrm{blk}(m,c_1)$
+    &
+    Column cuts;\newline
+    segments of the operand on one PE
+    &
+    Official SpMV\newline
+    (two segments of $x$);\newline
+    CereSpMM tiles \\
+
+    \addlinespace[4pt]
+
+    \textbf{I2 Row split}\newline
+    \hspace*{2pt}$\mathrm{blk}(r_0,r_1) = {}$\newline
+    \hspace*{2pt}$\mathrm{cat}(\mathrm{blk}(r_0,m),\mathrm{blk}(m,r_1))$
+    &
+    Row cuts
+    &
+    HLRS 1-D rows;\newline
+    CereSpMM tiles \\
+
+    \addlinespace[4pt]
+
+    \textbf{I3 Commute add}\newline
+    \hspace*{2pt}$p + q = q + p$
+    &
+    Order of partials;\newline
+    tree shape with I1
+    &
+    Official SpMV\newline
+    (two trains meet);\newline
+    HLRS chain \\
+
+    \addlinespace[4pt]
+
+    \textbf{I4 Permutation}\newline
+    \hspace*{2pt}$A x = \pi^{-1}\,\big((\pi A \pi^{\mathsf T})\,(\pi x)\big)$
+    &
+    Reordering of the matrix
+    &
+    Official SpMV\newline
+    (external reorder) \\
+
+    \addlinespace[4pt]
+
+    \textbf{I5 Transpose}\newline
+    \hspace*{2pt}$A X = \big(X^{\mathsf T} A^{\mathsf T}\big)^{\mathsf T}$
+    &
+    The stationary operand
+    &
+    Shah $H$-stationary \\
+
+    \addlinespace[4pt]
+
+    \textbf{I6 Segment split}\newline
+    \hspace*{2pt}$\sum_i p_i = {}$\newline
+    \hspace*{2pt}$\mathrm{cat}\big(\sum_i p_i[0{:}m],\ \sum_i p_i[m{:}]\big)$
+    &
+    Segments of the reduced vector;\newline
+    one tree each
+    &
+    Reduce-scatter on a line \\
+
     \bottomrule
   \end{tabular}
 \end{table}
 
-The block DAG of a sparse product can be expressed as a term. The term $\mathrm{blk}(r_0,r_1,c_0,c_1)$
-denotes the product of the submatrix $A[r_0{:}r_1,c_0{:}c_1]$ with the matching rows of the dense operand;
-the intervals exclude their upper bounds. The full ranges represent the user's statement. Equivalent terms can
-have different costs because their layouts and messages differ; Figure~\ref{fig:example} draws four such terms
-of the running example as block DAGs, and Figure~\ref{fig:mapping} the messages of two of them. Stage~\stg{2} uses the six rules in
-Table~\ref{tab:identities} to define these alternatives. I1 splits a column range at an interior \term{cut point}
-$m$, computes both subproducts, and adds their partials $p$ and $q$. A split by I1
-with the two partials on different PEs is a column cut (Figure~\ref{fig:example}a moves these cuts), and with both on one PE it is the pipelining of the
-operand into segments (Figure~\ref{fig:example}b).
-I2 splits a row range and concatenates the results. Recursive applications of I1 generate alternative
-reduction groupings, including chains and balanced trees; I3 exchanges the two partials at an add. I4 applies
-a permutation $\pi$ to reorder the matrix and the matching vector entries (Figure~\ref{fig:example}c). I5 transposes the product ($X$ is
-the dense operand), exchanging the operands' roles and enabling alternative stationary-operand choices when
-combined with placement. I6 partitions each partial vector $p_i$ at position $m$ and reduces the segments
-independently. Assigning a tree to each segment allows, for example, the two halves to travel in opposite
-directions along a PE line.
+A block DAG of a sparse product is a term. The term $\mathrm{blk}(r_0,r_1,c_0,c_1)$ denotes the product of the
+submatrix $A[r_0{:}r_1,c_0{:}c_1]$ with the matching rows of the dense operand; the intervals exclude their upper
+bounds. The term with the full ranges is the user's statement $s$. Table~\ref{tab:identities} gives the six rules
+that rewrite such terms.
 
-An \term{e-graph} represents equivalent terms compactly, grouping terms proved equal into an
-\term{e-class}. \sys uses egglog to encode the identities and check membership of designs in the
-statement's e-class. The representation uses a coarse grid of index units, with cuts restricted to unit
-boundaries. Saturation is reached when further rule applications add no terms or equivalences. The closure is
-defined by the rewrite rules and these index boundaries; the extractor searches a restricted set of candidates
-within it.
+\begin{definition}
+The \term{closure} $\mathcal{C}(s)$ of a statement $s$ is the set of terms reachable from $s$ by the identities I1
+to I6, with every cut point on the boundary of an index unit. Each term in $\mathcal{C}(s)$ is a \term{member}.
+\end{definition}
+
+Equivalent members can differ in cost because their layouts and messages differ. Each identity yields one kind of
+difference, and the running example shows most of them (Figure~\ref{fig:example}). I1 splits a column range at an
+interior \term{cut point} $m$ and adds the partials $p$ and $q$ of the two subproducts. With the two partials on
+different PEs it is a column cut (member~a); with both on one PE it pipelines the operand into segments
+(member~b). I2 splits a row range and concatenates the results. Recursive applications of I1 generate chains and
+balanced trees of partials, and I3 exchanges the two partials at an add. I4 applies a permutation $\pi$ to the
+matrix and the matching vector entries (member~c). I5 transposes the product ($X$ is the dense operand) and so
+exchanges the roles of the operands; with a placement it selects the stationary operand. I6 splits each partial
+vector $p_i$ at position $m$ and reduces the two segments with separate trees, so the two halves can travel in
+opposite directions along a PE line.
+
+An \term{e-graph} represents the closure compactly. It groups the terms proved equal into an \term{e-class}.
+\sys encodes the identities in egglog and saturates the e-graph on a coarse grid of index units: saturation ends
+when every rule application leaves the e-graph unchanged. The closure is thus finite, and the extractor of Section~\ref{sec:extract}
+searches a subset of it.
 
 \subsection{Coverage of the search space}
 \label{sec:members}
 
-The identities compose to produce the design choices in Table~\ref{tab:identities}.
-Four published designs of sparse products on the WSE are the test
-of the closure. (1)~The official SpMV benchmark
-streams $x$ (the dense vector) past each PE in two trains and reduces with two chains that meet in the middle. It
-is reached by I1 twice on each PE column, the second time with both partials on the same PE, and by I3 at the
-meeting point. (2)~The HLRS layout holds one row strip per PE and replicates $x$. It is reached by I2 alone.
-(3)~The SA-BB form of CereSpMM holds one tile per PE and is reached by I1 and I2. (4)~The $H$-stationary form
-of Shah et al.\ keeps the dense operand and is reached by I5, then I1 and I2. The test is a mechanical check.
-The input is the statement form of Section~\ref{sec:frontends}, and the query asks whether the term of each
-published design lies in the e-class of that statement. All four do. The negative tests reject a term that drops
-a column block and a term that permutes $x$ alone. These checks establish coverage of the represented block
-computations; the concrete protocols and resource requirements are handled by the code generator.
+The closure contains the four published designs of sparse products on the WSE, and a mechanical check confirms
+each. The official SpMV benchmark streams $x$ past each PE in two trains and reduces with two chains that meet in
+the middle; I1 twice on each PE column, the second time with both partials on one PE, and I3 at the meeting point
+reach it. The HLRS layout holds one row strip per PE and replicates $x$; I2 alone reaches it. The SA-BB form of
+CereSpMM holds one tile per PE; I1 and I2 reach it. The $H$-stationary form of Shah et al.\ keeps the dense operand
+in place; I5, then I1 and I2 reach it. The check takes the statement form of Section~\ref{sec:frontends} and asks
+whether the term of each design lies in the e-class of the statement. All four do. The negative tests reject a term
+that drops a column block and a term that permutes $x$ alone.
 
-The closure covers the communication and the layout patterns of the published designs. The communication
-patterns are (1)~the cast of an operand to the PEs that read it, derived from the homes by the lowering of
-Section~\ref{sec:lowering}, (2)~the pipelined cast, the two trains of the official SpMV, from I1 with both partials on
-one PE, (3)~chains and bracketed reduction trees on a PE line from recursive I1 splits and I3, (4)~the double tree and
-the reduce-scatter, one tree per segment of the reduced vector, from I6, and (5)~the cross-layer reduction of a
-layered recurrence from grouping additive updates into partials (Section~\ref{sec:extract}). The layout patterns are (6)~row
-strips from I2, (7)~tiles from I1 and I2, (8)~the choice of the stationary operand from I5, (9)~the reordering of
-the matrix from I4. Placement families and tile formats are additional mapping and local-kernel choices.
-The closure describes block computations, while ring and segment routing implement their messages
-(Section~\ref{sec:lowering}). A physical transpose, when required by a placement, is a static data movement.
-Router-based collectives, such as the Tungsten fabric adder, would require an additional communication
-implementation before the search could price and select them.
+The members carry every communication and layout pattern of these designs. Casts of an operand follow from the
+homes. Pipelined casts come from I1 with both partials on one PE, chains and bracketed trees on a PE line from I1
+and I3, double trees and reduce-scatter from I6, and the cross-layer reductions of a recurrence from layering
+(Section~\ref{sec:extract}). Row strips come from I2, tiles from I1 and I2, the stationary operand from I5 and the
+reordered matrix from I4. The code generator implements each message with the lowerings of
+Section~\ref{sec:lowering}. Router-based collectives, such as the Tungsten fabric adder, lie outside these lowerings.
+The closure therefore describes the block computation of a design, and the generator supplies its protocol.
 
 \subsection{Extraction}
 \label{sec:extract}
 
-Stage~\stg{2} extracts candidates for sparse products, whose costs depend on the nonzero pattern, and
-stage~\stg{3} ranks them with the calibrated model. Extraction has three parts: candidate cut points, a dynamic
-program using a cheaper cost \term{proxy}, and a set of candidates obtained by perturbing the proxy's constants.
-The cut points combine uniform and equal-nonzero partitions at the PE count and small multiples of it.
-The dynamic program explores recursive partitions of the grid. A state pairs a column range with the PE
-rectangle assigned to it. An I1 split can divide the rectangle so that the two partials execute in parallel, or
-retain the assignment so that two segments execute serially on one PE. An I2 split assigns one row block to
-each PE row. The leaf cost uses the cheapest supported tile format. A split combines its children's costs with
-the communication cost according to their execution order. Because the proxy omits link contention, the extractor
-retains candidates from several perturbations of its constants and passes them to the calibrated model.
+The cost of a sparse member depends on the nonzero pattern, so the extractor selects candidates with a dynamic
+program over a cheap proxy of the cost. It has three parts: candidate cut points, the dynamic program, and a
+candidate set that perturbs the proxy. The candidate cut points combine uniform and equal-nonzero partitions into
+$w$, $2w$ and $4w$ blocks, at most 28 per index. A row split by I2 assigns one row block to each PE row. The state
+$(a,b,P)$ pairs the column range $[c_a,c_b)$ with a range $P$ of PE columns, and its value $X$ is a vector of
+finishing times, one per PE row:
+\begin{equation}
+\begin{aligned}
+X(a,b,P) &= \min_{d\in\{1,2,4\}} L_d(a,b) && \text{if } |P|=1,\\
+X(a,b,P) &= \min_{\substack{a<m<b\\ P=P_1P_2}} F\big(X(a,m,P_1),\,X(m,b,P_2)\big) && \text{if } |P|>1.
+\end{aligned}
+\label{eq:dp}
+\end{equation}
+The leaf $L_d$ runs the range on one PE column in $d$ serial segments, the I1 split that keeps both partials on one
+PE. Each segment pays its transfer and the tile cycles of the cheapest format. The inner case is the I1 split that
+cuts $P$ into two adjacent ranges $P_1$ and $P_2$ and gives the two partials to them. $F$ fuses the add of the right
+partial into the receive at the left holder, $|P_1|$ hops away: the result ends one task post after the later of the left partial and the arrival of the right one. The
+comparison takes the maximum of $X$ over the PE rows. Each state has $O(Cw)$ transitions for $C$ cut points, so the
+program runs in $O(C^3w^3)$ time.
 
-The enumeration over two trees, the pipelining depths, the orderings and the cut rules is a subset of the closure.
-It is the control of Section~\ref{sec:eval}. The extractor applies I4 before
-it runs, as a choice of the reordering. A transposed call of the extractor covers I5 and is unfinished. On banded
-matrices under the dia format the proxy prices the dia tiles badly, and the enumeration's point, a member the
-extractor misses, beats every extracted candidate. The proxy for dia tiles is an unfinished part of the design.
+The proxy omits link contention, so the extractor keeps more than its optimum. It solves Equation~\ref{eq:dp}
+under six settings of the proxy's wait and per-word constants and three sets of segment depths, for each of two row
+splits. It adds the cut points of these optima under the chain and the binary tree with uniform depths. The cost
+model of Section~\ref{sec:cost} ranks the union. I4 enters as a choice of the reordering before the dynamic program
+runs. An enumeration over two trees, the segment depths, the orderings and the cut rules covers a subset of the
+closure and serves as the control of Section~\ref{sec:eval-search}.
 
-The block recurrences take the same kind of rewrite. Layering replaces the $t$-th in-place update of a block
-($t$ counts the updates of that block) by an accumulation into a partial of layer $t \bmod c$ ($c$ is the layer
-count), places the partials at homes shifted from the home of the block, and folds them back with a reduction
-tree before the next read of the block. This transformation groups additive updates into separate partials
-and combines them before their result is consumed. Its validity relies on the additive structure of those
-updates and on preserving the recurrence dependencies.
-The engine ranks combinations of layer count, tree family and placement shift using the dense cost model
-described next.
+The block recurrences take a rewrite of the same kind. \term{Layering} replaces the $t$-th in-place update of a
+block $b$ by an accumulation into the partial $P_b^{(t \bmod c)}$ of layer $t \bmod c$, for a layer count $c$. Each
+partial lives at a home shifted from the home of $b$, and a reduction tree folds the partials into $b$ before the
+next read of $b$. The rewrite is valid because the updates are additive and the fold precedes every read. The
+engine ranks the combinations of layer count, tree family and placement shift with the cost model.
 
-\subsection{The calibrated cost model}
+\subsection{The cost model}
 \label{sec:cost}
 
 \begin{figure}[t]
   \centering
   % [Tse-Ting, 2026-12-04] Polished Figure 4: timeline styling, visual hierarchy, and legend.
-  \includegraphics[width=\columnwidth]{fig/fig4_cost.pdf}
+  \includegraphics[width=\columnwidth]{fig/fig5_cost.pdf}
   \Description{Timelines of the four PEs of the running example with the four messages between them and the cost terms}
   \caption{The cost model simulates the schedule of Figure~\ref{fig:mapping}a, here for the best member, on one
   timeline per PE; the cost of the schedule is the time at which the last PE finishes.}
   \label{fig:cost}
 \end{figure}
 
-The cost model is a simulation of the block DAG on the grid. Its input is the mapped schedule of a candidate, the
-operations at the homes of their outputs, the messages between the homes and the order of the steps
-(Section~\ref{sec:lowering}). Its job is to rank the members of the closure. It
-consists of a timeline per PE, a timeline per directed link, a timeline per receive port, and nine cost terms; Figure~\ref{fig:cost} shows the six that occur in the running example. The terms are (1)~the tile cycles of each operation, from the cost formula of the
-generated kernel, (2)~a per-word time on a link, (3)~an endpoint cost per message, (4)~a task post per operation
-and per send, (5)~a per-wait cost, named \term{SEG}, on every PE that waits for a receive in a step, (6)~link
-contention, (7)~port contention at the receiver, (8)~the overlap of a streamed operand with the kernel that
-consumes it, and (9)~a fused add that rides on the receive and costs one post. A multicast is charged once per
-link of its tree.
+One cost model ranks every candidate of every search, kernels and applications alike. Its input is the mapped
+schedule of a candidate: the operations at the homes of their outputs, the messages between the homes and the order
+of the steps. The model simulates this schedule as an event list with one timeline per PE and per directed link. A
+message $b$ from PE $u$ arrives at time
+\begin{equation}
+t_{\mathrm{arr}}(b) = t_{\mathrm{post}}(u) + \tau_{\mathrm{hop}}\,\mathit{hops}(b) + \tau_{\mathrm{word}}\,\mathit{words}(b) + \tau_{\mathrm{task}},
+\label{eq:msg}
+\end{equation}
+and an operation $o$ on PE $v$ ends at time
+\begin{equation}
+t_{\mathrm{end}}(o) = \max\big(t_{\mathrm{free}}(v),\ \max_{b\in\mathrm{in}(o)} t_{\mathrm{arr}}(b)\big) + \mathit{cycles}(o) + \tau_{\mathrm{task}}.
+\label{eq:op}
+\end{equation}
+The cost of the schedule is the end of the last PE. The tile cycles $\mathit{cycles}(o)$ come from the cost formula
+of the generated kernel (Section~\ref{sec:kernels}). The task post $\tau_{\mathrm{task}}$ prices the control work of
+every operation, send and receive completion. Four refinements complete the model. A pass-through hop of a segment
+route adds its own latency. A link carries one message at a time, so concurrent messages on a link queue. A streamed
+operand starts its kernel when its head arrives and ends it after its tail. A fused add rides on the receive and
+costs one post. A schedule that repeats its body $T$ times, the time loop of an application, costs
+\begin{equation}
+C(T) = C_1 + (T-1)\,(C_2 - C_1),
+\label{eq:repeat}
+\end{equation}
+where $C_1$ and $C_2$ price one and two unrolled bodies, so the model credits the overlap between consecutive steps.
 
-The simulation is an event list over the steps of the schedule. A PE starts an operation when it is free and its
-inputs are present. A send is posted on the source, pays the endpoint cost, advances one hop per hop latency,
-holds each link of its route for the words times the per-word time, and completes with a post at the destination.
-A PE that waits for a receive in a step pays SEG after the data lands. A streamed operand starts its kernel when its head is in and
-ends it after its tail. The result is the finishing time of the last PE. Figure~\ref{fig:cost} draws this simulation
-for the best member of the running example: $P_{01}$ arrives while PE$(0,0)$ still runs its product, so PE$(0,0)$
-pays only SEG, and PE$(1,0)$ idles until $P_{11}$ is in. Stage~\stg{3} of Section~\ref{sec:example}
-lists the terms along one such path.
+The constants are fitted once, jointly, on 30 CS-3 measurements of dense and sparse kernels, and every search uses
+the same set (Section~\ref{sec:eval-model}). Figure~\ref{fig:cost} draws the simulation for member~(a) of the
+running example. Its 2,339 cycles are the terms along its critical path, that of PE$(0,0)$. The PE posts the send of
+$B_0$ (45 cycles) and runs its product (2,204 cycles). The product costs 58 cycles per stored nonzero: 54 for the
+descriptor setup of the vector kernel and $N{=}4$ for the fused multiply-add ($N$ is the number of columns of $B$). A
+post ends the product (45), and the add of $P_{01}$ rides on its receive for one more post (45). $P_{01}$ arrives
+before PE$(0,0)$ needs it, while PE$(1,0)$ idles 476 cycles until $P_{11}$ is in.
 
-CS-3 measurements calibrate the model and test its rankings. The \term{lean} constants are used for dense
-layering decisions, and \term{calib2} for sparse cuts, trees and pipelining. On the measured Cholesky layering
-comparison, lean predicts the observed order and calib2 reverses it. The sparse tile constants were refit on ten
-packages. The dense lean model underestimates cycles by roughly a factor of two; tile measurements and PE
-profiling identify local computation and waiting as the main sources of the gap. A later dense fit adjusts the
-tile scale and communication costs. Section~\ref{sec:eval-model} reports the fit errors and profiling evidence.
-The model is used primarily to rank candidates. Section~\ref{sec:eval-search} records which rankings agree with
-hardware measurements and the pipelining case where they do not.
+The model serves to rank the candidates, so its order matters more than its absolute error.
+Section~\ref{sec:eval-model} measures both, and Section~\ref{sec:eval-search} tests the rankings of the search on
+hardware.
 
-The CSL Code Generator takes the selected member and derives its messages, carrier and tile kernels
-(Section~\ref{sec:carriers}).
+% ---- [2026-12-05] previous text of this file, kept for reference ----
+%% Section 5: Search in the closure of six identities (I6 segment split added 2026-12-01, reduce_egraph.py R13) (stages 2 and 3 of Figure 1).  ICS format (ACM sigconf).
+%% Needs booktabs and array in the preamble.
+%% Sources: spmv_egraph.py (I1..I5 as egglog rules, membership checks), spmv_extract.py (cut candidates, DP, top-K,
+%% calib2 re-rank), sparse.py (enumeration axes, calibrated tile constants), layering.py (2.5D as a DAG rewrite,
+%% RANK="lean"), compiler/cost_dag.py (simulate), experiments/fit_sparse.py (the ten-package fit),
+%% experiments/README_experiments.md §19, §29-31, §33.  No numbers beyond Section 3; silicon evidence is Section 7.
+%% Style rules: paper/STYLE.md.
+%
+%\section{Identity Search Engine}
+%\label{sec:closure}
+%
+%The Identity Search Engine (stages~\stg{2} and \stg{3} of Figure~\ref{fig:pipeline}) takes the block DAG with
+%homes from Section~\ref{sec:frontends} and searches for an implementation. Algebraic identities rewrite block
+%operations and their composition while preserving the mathematical result. The programs reachable under these
+%rules define the search space. An extractor selects candidates from this space. Every candidate is placed on the grid, and its messages are
+%derived from the homes. A calibrated cost model then ranks the candidates. The engine passes the selected feasible candidate to the CSL Code Generator
+%(Section~\ref{sec:carriers}).
+%
+%The implementation decisions cover the data layout, the
+%order of the computation, and the communication. The layout is (1)~the cut points of every index, (2)~the block
+%coordinates and (3)~the format of every sparse tile. The order is (4)~the reduction trees and (5)~the layering of
+%a recurrence. 
+%The communication is (6)~the pipelining of an operand into segments. These choices act at two levels.
+%At the block level, the six identities define equivalent decompositions and reduction structures; placement
+%choices assign their blocks to PEs. The programs reachable from the statement form its \term{closure}, and each
+%program in this set is a \term{member}. At the tile level, choosing a storage format changes the local kernel
+%and its cost while retaining the block computation. The extractor selects candidate members, and the cost model
+%ranks them using the cheapest supported format for each tile. The identities preserve results in exact arithmetic;
+%the verification chain in Section~\ref{sec:verify} checks the numerical error of the generated floating-point programs.
+%The published designs examined below correspond to members of this space. The code generator lowers the
+%selected member subject to the target's resource constraints.
+%This section gives the six identities (\ref{sec:identities}), shows that the published designs are members
+%(\ref{sec:members}), describes the extractor that picks candidates from the closure (\ref{sec:extract}),
+%and ends with the cost model that ranks them (\ref{sec:cost}).
+%
+%\subsection{Identities and the closure}
+%\label{sec:identities}
+%
+%\begin{table}[t]
+%  \caption{The six identities on block ranges, the design decision each generates, and a published Cerebras design
+%  that uses it.}
+%  \label{tab:identities}
+%  \footnotesize
+%  \setlength{\tabcolsep}{3pt}
+%  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.11\columnwidth}>{\raggedright\arraybackslash}p{0.41\columnwidth}>{\raggedright\arraybackslash}p{0.19\columnwidth}>{\raggedright\arraybackslash}p{0.21\columnwidth}@{}}
+%    \toprule
+%    Identity & Rewrite & Decision & Published design \\
+%    \midrule
+%    I1 column split & $\mathrm{blk}(c_0,c_1) = \mathrm{blk}(c_0,m) + \mathrm{blk}(m,c_1)$ & column cuts; segments of the operand on one PE & official SpMV (two segments of $x$), CereSpMM tiles \\
+%    \addlinespace
+%    I2 row split & $\mathrm{blk}(r_0,r_1) = {}$\newline $\mathrm{cat}(\mathrm{blk}(r_0,m),\mathrm{blk}(m,r_1))$ & row cuts & HLRS 1-D rows, CereSpMM tiles \\
+%    \addlinespace
+%    I3 commute add & $p + q = q + p$ & order of partials; tree shape with I1 & official SpMV (two trains meet), HLRS chain \\
+%    \addlinespace
+%    I4 permutation & $A x = \pi^{-1}\,\big((\pi A \pi^{\mathsf T})\,(\pi x)\big)$ & reordering of the matrix & official SpMV (external reorder) \\
+%    \addlinespace
+%    I5 transpose & $A X = \big(X^{\mathsf T} A^{\mathsf T}\big)^{\mathsf T}$ & the stationary operand & Shah $H$-stationary \\
+%    \addlinespace
+%    I6 segment split & $\sum_i p_i = \mathrm{cat}\big(\sum_i p_i[0{:}m],\ \sum_i p_i[m{:}]\big)$ & segments of the reduced vector, one tree each & reduce-scatter on a line \\
+%    \bottomrule
+%  \end{tabular}
+%\end{table}
+%
+%The block DAG of a sparse product can be expressed as a term. The term $\mathrm{blk}(r_0,r_1,c_0,c_1)$
+%denotes the product of the submatrix $A[r_0{:}r_1,c_0{:}c_1]$ with the matching rows of the dense operand;
+%the intervals exclude their upper bounds. The full ranges represent the user's statement. Equivalent terms can
+%have different costs because their layouts and messages differ; Figure~\ref{fig:example} draws four such terms
+%of the running example as block DAGs, and Figure~\ref{fig:mapping} the messages of two of them. Stage~\stg{2} uses the six rules in
+%Table~\ref{tab:identities} to define these alternatives. I1 splits a column range at an interior \term{cut point}
+%$m$, computes both subproducts, and adds their partials $p$ and $q$. A split by I1
+%with the two partials on different PEs is a column cut (Figure~\ref{fig:example}a moves these cuts), and with both on one PE it is the pipelining of the
+%operand into segments (Figure~\ref{fig:example}b).
+%I2 splits a row range and concatenates the results. Recursive applications of I1 generate alternative
+%reduction groupings, including chains and balanced trees; I3 exchanges the two partials at an add. I4 applies
+%a permutation $\pi$ to reorder the matrix and the matching vector entries (Figure~\ref{fig:example}c). I5 transposes the product ($X$ is
+%the dense operand), exchanging the operands' roles and enabling alternative stationary-operand choices when
+%combined with placement. I6 partitions each partial vector $p_i$ at position $m$ and reduces the segments
+%independently. Assigning a tree to each segment allows, for example, the two halves to travel in opposite
+%directions along a PE line.
+%
+%An \term{e-graph} represents equivalent terms compactly, grouping terms proved equal into an
+%\term{e-class}. \sys uses egglog to encode the identities and check membership of designs in the
+%statement's e-class. The representation uses a coarse grid of index units, with cuts restricted to unit
+%boundaries. Saturation is reached when further rule applications add no terms or equivalences. The closure is
+%defined by the rewrite rules and these index boundaries; the extractor searches a restricted set of candidates
+%within it.
+%
+%\subsection{Coverage of the search space}
+%\label{sec:members}
+%
+%The identities compose to produce the design choices in Table~\ref{tab:identities}.
+%Four published designs of sparse products on the WSE are the test
+%of the closure. (1)~The official SpMV benchmark
+%streams $x$ (the dense vector) past each PE in two trains and reduces with two chains that meet in the middle. It
+%is reached by I1 twice on each PE column, the second time with both partials on the same PE, and by I3 at the
+%meeting point. (2)~The HLRS layout holds one row strip per PE and replicates $x$. It is reached by I2 alone.
+%(3)~The SA-BB form of CereSpMM holds one tile per PE and is reached by I1 and I2. (4)~The $H$-stationary form
+%of Shah et al.\ keeps the dense operand and is reached by I5, then I1 and I2. The test is a mechanical check.
+%The input is the statement form of Section~\ref{sec:frontends}, and the query asks whether the term of each
+%published design lies in the e-class of that statement. All four do. The negative tests reject a term that drops
+%a column block and a term that permutes $x$ alone. These checks establish coverage of the represented block
+%computations; the concrete protocols and resource requirements are handled by the code generator.
+%
+%The closure covers the communication and the layout patterns of the published designs. The communication
+%patterns are (1)~the cast of an operand to the PEs that read it, derived from the homes by the lowering of
+%Section~\ref{sec:lowering}, (2)~the pipelined cast, the two trains of the official SpMV, from I1 with both partials on
+%one PE, (3)~chains and bracketed reduction trees on a PE line from recursive I1 splits and I3, (4)~the double tree and
+%the reduce-scatter, one tree per segment of the reduced vector, from I6, and (5)~the cross-layer reduction of a
+%layered recurrence from grouping additive updates into partials (Section~\ref{sec:extract}). The layout patterns are (6)~row
+%strips from I2, (7)~tiles from I1 and I2, (8)~the choice of the stationary operand from I5, (9)~the reordering of
+%the matrix from I4. Placement families and tile formats are additional mapping and local-kernel choices.
+%The closure describes block computations, while ring and segment routing implement their messages
+%(Section~\ref{sec:lowering}). A physical transpose, when required by a placement, is a static data movement.
+%Router-based collectives, such as the Tungsten fabric adder, would require an additional communication
+%implementation before the search could price and select them.
+%
+%\subsection{Extraction}
+%\label{sec:extract}
+%
+%Stage~\stg{2} extracts candidates for sparse products, whose costs depend on the nonzero pattern, and
+%stage~\stg{3} ranks them with the calibrated model. Extraction has three parts: candidate cut points, a dynamic
+%program using a cheaper cost \term{proxy}, and a set of candidates obtained by perturbing the proxy's constants.
+%The cut points combine uniform and equal-nonzero partitions at the PE count and small multiples of it.
+%The dynamic program explores recursive partitions of the grid. A state pairs a column range with the PE
+%rectangle assigned to it. An I1 split can divide the rectangle so that the two partials execute in parallel, or
+%retain the assignment so that two segments execute serially on one PE. An I2 split assigns one row block to
+%each PE row. The leaf cost uses the cheapest supported tile format. A split combines its children's costs with
+%the communication cost according to their execution order. Because the proxy omits link contention, the extractor
+%retains candidates from several perturbations of its constants and passes them to the calibrated model.
+%
+%The enumeration over two trees, the pipelining depths, the orderings and the cut rules is a subset of the closure.
+%It is the control of Section~\ref{sec:eval}. The extractor applies I4 before
+%it runs, as a choice of the reordering. A transposed call of the extractor covers I5 and is unfinished. On banded
+%matrices under the dia format the proxy prices the dia tiles badly, and the enumeration's point, a member the
+%extractor misses, beats every extracted candidate. The proxy for dia tiles is an unfinished part of the design.
+%
+%The block recurrences take the same kind of rewrite. Layering replaces the $t$-th in-place update of a block
+%($t$ counts the updates of that block) by an accumulation into a partial of layer $t \bmod c$ ($c$ is the layer
+%count), places the partials at homes shifted from the home of the block, and folds them back with a reduction
+%tree before the next read of the block. This transformation groups additive updates into separate partials
+%and combines them before their result is consumed. Its validity relies on the additive structure of those
+%updates and on preserving the recurrence dependencies.
+%The engine ranks combinations of layer count, tree family and placement shift using the dense cost model
+%described next.
+%
+%\subsection{The calibrated cost model}
+%\label{sec:cost}
+%
+%\begin{figure}[t]
+%  \centering
+%  % [Tse-Ting, 2026-12-04] Polished Figure 4: timeline styling, visual hierarchy, and legend.
+%  \includegraphics[width=\columnwidth]{fig/fig5_cost.pdf}
+%  \Description{Timelines of the four PEs of the running example with the four messages between them and the cost terms}
+%  \caption{The cost model simulates the schedule of Figure~\ref{fig:mapping}a, here for the best member, on one
+%  timeline per PE; the cost of the schedule is the time at which the last PE finishes.}
+%  \label{fig:cost}
+%\end{figure}
+%
+%The cost model is a simulation of the block DAG on the grid. Its input is the mapped schedule of a candidate, the
+%operations at the homes of their outputs, the messages between the homes and the order of the steps
+%(Section~\ref{sec:lowering}). Its job is to rank the members of the closure. It
+%consists of a timeline per PE, a timeline per directed link, a timeline per receive port, and nine cost terms; Figure~\ref{fig:cost} shows the six that occur in the running example. The terms are (1)~the tile cycles of each operation, from the cost formula of the
+%generated kernel, (2)~a per-word time on a link, (3)~an endpoint cost per message, (4)~a task post per operation
+%and per send, (5)~a per-wait cost, named \term{SEG}, on every PE that waits for a receive in a step, (6)~link
+%contention, (7)~port contention at the receiver, (8)~the overlap of a streamed operand with the kernel that
+%consumes it, and (9)~a fused add that rides on the receive and costs one post. A multicast is charged once per
+%link of its tree.
+%
+%The simulation is an event list over the steps of the schedule. A PE starts an operation when it is free and its
+%inputs are present. A send is posted on the source, pays the endpoint cost, advances one hop per hop latency,
+%holds each link of its route for the words times the per-word time, and completes with a post at the destination.
+%A PE that waits for a receive in a step pays SEG after the data lands. A streamed operand starts its kernel when its head is in and
+%ends it after its tail. The result is the finishing time of the last PE. Figure~\ref{fig:cost} draws this simulation
+%for the best member of the running example: $P_{01}$ arrives while PE$(0,0)$ still runs its product, so PE$(0,0)$
+%pays only SEG, and PE$(1,0)$ idles until $P_{11}$ is in. The 2,259 cycles of this member
+%(Section~\ref{sec:example}) are the sum of the terms along its critical path, that of PE$(0,0)$. A product costs 58
+%cycles per stored nonzero, 54 for the DSD setup of the vector kernel plus $N{=}4$ for the fused multiply-add
+%($N$ is the number of columns of $B$). A word on a link costs half a cycle, an endpoint 5, a task post 5 and a
+%step with a wait 40.
+%
+%CS-3 measurements calibrate the model and test its rankings. The \term{lean} constants are used for dense
+%layering decisions, and \term{calib2} for sparse cuts, trees and pipelining. On the measured Cholesky layering
+%comparison, lean predicts the observed order and calib2 reverses it. The sparse tile constants were refit on ten
+%packages. The dense lean model underestimates cycles by roughly a factor of two; tile measurements and PE
+%profiling identify local computation and waiting as the main sources of the gap. A later dense fit adjusts the
+%tile scale and communication costs. Section~\ref{sec:eval-model} reports the fit errors and profiling evidence.
+%The model is used primarily to rank candidates. Section~\ref{sec:eval-search} records which rankings agree with
+%hardware measurements and the pipelining case where they do not.
+%
+%The CSL Code Generator takes the selected member and derives its messages, carrier and tile kernels
+%(Section~\ref{sec:carriers}).

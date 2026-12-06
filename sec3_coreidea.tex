@@ -1,0 +1,77 @@
+% Section 3 (2026-12-06): "Core idea of WaferLoom", modeled on T10 (SOSP'24) Section 3.
+% The previous Section 3 (overview, design ideas box, running example) is in sec3_overview.tex (not input).
+\section{\wq{Key Ideas of \sysname}}
+\label{sec:coreidea}
+
+\subsection{\wq{Placement Determines Communication}}
+\label{sec:example}
+
+\wq{To remove the fixed choices of existing designs, \sys derives every message from the placement of the blocks and
+searches the designs as the members of a closure. Every block has a \term{home}, the PE that stores it, and every
+operation runs at the home of its output. A message exists exactly where an operand lives away from its operation.
+The approach applies to dense and sparse linear algebra and to stencils because of one observation: these kernels
+divide into operations on blocks, and every block is a range of each index of the computation.}
+
+\wq{We show an example that maps the sparse product $C[i,k] \mathrel{+}= A[i,j]\,B[j,k]$ to four PEs in
+Figure~\ref{fig:example}, with $A$ a sparse $32{\times}32$ matrix and $B$ a dense $32{\times}4$ matrix. This statement
+is the whole input. The input design cuts the indices $i$ and $j$ into two ranges each and places block $A_{ij}$ at
+PE $(i,j)$ and block row $B_j$ at PE $(0,j)$ (Figure~\ref{fig:example}, left). The placement fixes the computation and
+the communication. Each PE multiplies its block of $A$ with $B_j$, which the PEs of row~1 receive from row~0. PE
+$(i,1)$ then shifts its partial sum $P_{i1}$ to PE $(i,0)$, which adds the two partial sums into $C_i$. The four
+messages, $B_0$, $B_1$, $P_{01}$ and $P_{11}$, follow from the homes alone.}
+
+\wq{This placement-driven pattern avoids the inefficiencies of \S\ref{sec:motivation}. First, the user writes only
+the computation. A new placement yields new messages without a rewrite, and the search changes the communication
+by changing the homes. Second, the designs come from a closure. Six algebraic identities on block ranges generate
+the published sparse-product designs from the user's statement, so a search over their closure replaces the
+derivation of each design by hand (\S\ref{sec:closure}). Third, the program of a PE keeps a fixed size. The 48\,KB
+of a PE hold its code next to its blocks, so \sys emits one role program per kernel, driven by the coordinates of
+the PE, and one loop structure yields the code, the NumPy semantics and the cost of every tile kernel
+(\S\ref{sec:carriers}).}
+
+\subsection{\wq{A Search over Equivalent Designs}}
+\label{sec:idea-search}
+
+\wq{To find the best design, we must exploit the trade-off among load balance, pipelining and communication. The
+identities turn the input design into equivalent designs, and Figure~\ref{fig:example} draws four of them. Member~(a) moves the cut points (rows $[0,11,32]$, columns $[0,18,32]$), so the four blocks hold 38, 32, 30 and
+33 nonzeros in place of 42, 43, 17 and 31. Member~(b) processes the operand of every PE in two segments. Member~(c)
+reorders the matrix. Member~(d) is the SUMMA form, with the reduction over $j$ in one group and the output block
+$C_{ik}$ at PE $(i,k)$. All four are valid. The cost model prices the input at 2,771 cycles, member~(a) at 2,339,
+(b) at 2,861, (c) at 2,481 and (d) at 5,132. Member~(a) balances the load and keeps the four messages of the input;
+member~(d) needs eight messages, because every PE receives one block of $A$ and one block of $B$.}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig/fig_overview.pdf}
+  \Description{System overview of WaferLoom: the specification and the PE grid enter the block dataflow builder, the
+  identity search and the cost model; the code generator and the verification produce the CSL program of every PE.}
+  \caption{\wq{System overview of \sys.}}
+  \label{fig:pipeline}
+\end{figure}
+
+\wq{In reality, the choice is far larger, and the members must also fit the budgets of a PE. For SpMV on an
+$8{\times}8$ grid, the extractor alone covers 429 reduction trees, three pipelining depths per column and up to 28
+cut points per column boundary (\S\ref{sec:eval-search}). Every candidate must fit the memory, colors, input queues
+and descriptor registers of each PE, and its cost depends on its kernels, its messages, the contention on the fabric
+and its waits. \sys must therefore search a large space of correct designs under a cost that reflects the chip, and
+then generate a program of constant size for the selected design.}
+
+\subsection{\wq{Overview of \sysname}}
+\label{sec:overview}
+
+
+
+\wq{\sys turns a statement of \emph{what} to compute into a CSL program that runs well on the CS-3, and
+Figure~\ref{fig:pipeline} presents its overview. (1)~\sys introduces the block DAG
+with homes to represent the computation, the placement and the communication of a kernel on the PE grid. The Block
+Dataflow Builder (stage~\stg{1}) lowers each of three input forms to it (\S\ref{sec:dag} and~\S\ref{sec:forms}).
+(2)~The Identity Search Engine encodes six identities on block ranges in an e-graph and extracts candidate designs
+from their closure (stage~\stg{2}, \S\ref{sec:closure}). The homes of the blocks are among the decisions it makes.
+(3)~One calibrated cost model maps every candidate, prices its kernels, messages and waits, and keeps only the
+candidates that fit the budgets of a PE (stage~\stg{3}, \S\ref{sec:cost}). (4)~The CSL Code Generator lowers the
+selected design to routes, colors and queues, chooses the program form, supplies the LLM-generated tile kernels and
+verifies the package (stages~\stg{4} to~\stg{7}, \S\ref{sec:carriers}). The output is a \term{package}: the CSL
+program with its stores and its run script, ready for the CS-3 or the simulator. The mapping of stage~\stg{4} runs
+inside the search once per candidate, because the cost model prices the mapped candidate, and cycles measured on the
+CS-3 calibrate the cost model offline.}
+

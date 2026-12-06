@@ -248,3 +248,151 @@
   publisher = {ACM},
   doi       = {10.1145/3712285.3759835}
 }
+
+% ---- Wider related work (Section 2.2), added 2026-12-05; records checked against Crossref ----
+
+@article{taco,
+  author  = {Kjolstad, Fredrik and Kamil, Shoaib and Chou, Stephen and Lugato, David and Amarasinghe, Saman},
+  title   = {The Tensor Algebra Compiler},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {1},
+  number  = {OOPSLA},
+  year    = {2017},
+  pages   = {1--29},
+  doi     = {10.1145/3133901}
+}
+
+@inproceedings{distal,
+  author    = {Yadav, Rohan and Aiken, Alex and Kjolstad, Fredrik},
+  title     = {{DISTAL}: The Distributed Tensor Algebra Compiler},
+  booktitle = {Proceedings of the 43rd ACM SIGPLAN International Conference on Programming Language Design and Implementation},
+  series    = {PLDI '22},
+  year      = {2022},
+  pages     = {286--300},
+  publisher = {ACM},
+  doi       = {10.1145/3519939.3523437}
+}
+
+@inproceedings{spdistal,
+  author    = {Yadav, Rohan and Aiken, Alex and Kjolstad, Fredrik},
+  title     = {{SpDISTAL}: Compiling Distributed Sparse Tensor Computations},
+  booktitle = {SC22: International Conference for High Performance Computing, Networking, Storage and Analysis},
+  year      = {2022},
+  pages     = {1--15},
+  publisher = {IEEE},
+  doi       = {10.1109/SC41404.2022.00064}
+}
+
+@article{halide,
+  author  = {Ragan-Kelley, Jonathan and Barnes, Connelly and Adams, Andrew and Paris, Sylvain and Durand, Fr{\'e}do and Amarasinghe, Saman},
+  title   = {Halide: A Language and Compiler for Optimizing Parallelism, Locality, and Recomputation in Image Processing Pipelines},
+  journal = {ACM SIGPLAN Notices},
+  volume  = {48},
+  year    = {2013},
+  pages   = {519--530},
+  doi     = {10.1145/2499370.2462176}
+}
+
+@article{spores,
+  author  = {Wang, Yisu Remy and Hutchison, Shana and Leang, Jonathan and Howe, Bill and Suciu, Dan},
+  title   = {{SPORES}: Sum-Product Optimization via Relational Equality Saturation for Large Scale Linear Algebra},
+  journal = {Proceedings of the VLDB Endowment},
+  volume  = {13},
+  number  = {11},
+  year    = {2020},
+  pages   = {1919--1932},
+  doi     = {10.14778/3407790.3407799}
+}
+
+@article{summa,
+  author  = {van de Geijn, Robert A. and Watts, Jerrell},
+  title   = {{SUMMA}: Scalable Universal Matrix Multiplication Algorithm},
+  journal = {Concurrency: Practice and Experience},
+  volume  = {9},
+  number  = {4},
+  year    = {1997},
+  pages   = {255--274}
+}
+
+@inproceedings{solomonik-25d,
+  author    = {Solomonik, Edgar and Demmel, James},
+  title     = {Communication-Optimal Parallel {2.5D} Matrix Multiplication and {LU} Factorization Algorithms},
+  booktitle = {Euro-Par 2011 Parallel Processing},
+  series    = {Lecture Notes in Computer Science},
+  year      = {2011},
+  pages     = {90--109},
+  publisher = {Springer},
+  doi       = {10.1007/978-3-642-23397-5_10}
+}
+
+@article{atlas,
+  author  = {Whaley, R. Clint and Petitet, Antoine and Dongarra, Jack J.},
+  title   = {Automated Empirical Optimizations of Software and the {ATLAS} Project},
+  journal = {Parallel Computing},
+  volume  = {27},
+  year    = {2001},
+  pages   = {3--35},
+  doi     = {10.1016/S0167-8191(00)00087-9}
+}
+
+@article{oski,
+  author  = {Vuduc, Richard and Demmel, James W. and Yelick, Katherine A.},
+  title   = {{OSKI}: A Library of Automatically Tuned Sparse Matrix Kernels},
+  journal = {Journal of Physics: Conference Series},
+  volume  = {16},
+  year    = {2005},
+  pages   = {521--530},
+  doi     = {10.1088/1742-6596/16/1/071}
+}
+
+@inproceedings{plasticine,
+  author    = {Prabhakar, Raghu and Zhang, Yaqi and Koeplinger, David and Feldman, Matt and Zhao, Tian and Hadjis, Stefan and Pedram, Ardavan and Kozyrakis, Christos and Olukotun, Kunle},
+  title     = {Plasticine: A Reconfigurable Architecture for Parallel Patterns},
+  booktitle = {Proceedings of the 44th Annual International Symposium on Computer Architecture},
+  series    = {ISCA '17},
+  year      = {2017},
+  pages     = {389--402},
+  publisher = {ACM},
+  doi       = {10.1145/3079856.3080256}
+}
+
+@inproceedings{dalorex,
+  author    = {Orenes-Vera, Marcelo and Tureci, Esin and Wentzlaff, David and Martonosi, Margaret},
+  title     = {Dalorex: A Data-Local Program Execution and Architecture for Memory-bound Applications},
+  booktitle = {2023 IEEE International Symposium on High-Performance Computer Architecture (HPCA)},
+  year      = {2023},
+  pages     = {718--730},
+  publisher = {IEEE},
+  doi       = {10.1109/HPCA56546.2023.10071089}
+}
+
+% [2026-12-06] Added with the exemplar restyle (Section 9).  Check the TileLoom entry: arXiv v1 is titled
+% "TL: Automatic End-to-End Compiler of Tile-Based Languages for Spatial Dataflow Architectures"; a later
+% version (TileLoom) may have appeared at OSDI '26.
+@inproceedings{unity,
+  author    = {Colin Unger and Zhihao Jia and Wei Wu and Sina Lin and Mandeep Baines and Carlos Efrain Quintero Narvaez and Vinay Ramakrishnaiah and Nirmal Prajapati and Pat McCormick and Jamaludin Mohd-Yusof and Xi Luo and Dheevatsa Mudigere and Jongsoo Park and Misha Smelyanskiy and Alex Aiken},
+  title     = {Unity: Accelerating {DNN} Training Through Joint Optimization of Algebraic Transformations and Parallelization},
+  booktitle = {16th USENIX Symposium on Operating Systems Design and Implementation (OSDI '22)},
+  pages     = {267--284},
+  year      = {2022}
+}
+@inproceedings{t10,
+  author    = {Yiqi Liu and Yuqi Xue and Yu Cheng and Lingxiao Ma and Ziming Miao and Jilong Xue and Jian Huang},
+  title     = {Scaling Deep Learning Computation over the Inter-Core Connected Intelligence Processor with {T10}},
+  booktitle = {Proceedings of the ACM SIGOPS 30th Symposium on Operating Systems Principles (SOSP '24)},
+  year      = {2024},
+  doi       = {10.1145/3694715.3695955}
+}
+@inproceedings{elk,
+  author    = {Yiqi Liu and Yuqi Xue and Noelle Crawford and Jilong Xue and Jian Huang},
+  title     = {Elk: Exploring the Efficiency of Inter-core Connected {AI} Chips with Deep Learning Compiler Techniques},
+  booktitle = {58th IEEE/ACM International Symposium on Microarchitecture (MICRO '25)},
+  year      = {2025}
+}
+@misc{tileloom,
+  author        = {Wei Li and Zhenyu Bai and Heru Wang and Pranav Dangi and Zhiqiang Zhang and Cheng Tan and Huiying Lan and Weng-Fai Wong and Tulika Mitra},
+  title         = {{TileLoom}: Automatic Dataflow Planning for Spatial Dataflow Accelerators},
+  year          = {2025},
+  eprint        = {2512.22168},
+  archivePrefix = {arXiv}
+}

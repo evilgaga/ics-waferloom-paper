@@ -1,0 +1,59 @@
+% Section 8: Discussion and limitations.  [2026-12-06] EXEMPLAR RESTYLE: a section of its own, as in Unity
+% ("Limitations and Future Work"), T10 and Elk ("Discussion and Future Work").  It joins the former Section 7.6 and
+% the three unfinished parts listed in the former conclusion (now the paragraph "Scale of the grid and the input").
+% Paragraph text is unchanged except where marked with \wq{...}.
+
+\section{\wq{Discussion and limitations}}
+\label{sec:discussion}
+\label{sec:eval-discussion}
+
+\textbf{Search space.}
+The closure is built from identities taken from prior knowledge. Decades of work on dense and sparse linear
+algebra supply these rules, and six of them cover the published WSE designs (Section~\ref{sec:members}). Other
+domains, such as data compression or the special operators of an LLM, extend the closure with new identities.
+Each new identity enters the e-graph as one rewrite rule. The cost model and the compiler work on the block DAG
+and stay as they are.
+
+\textbf{Code size for irregular computations.}
+For an irregular computation such as a sparse product, the schedule of a PE follows the nonzero pattern. The
+compiler emits the unrolled carrier, and every PE receives its own program file. The code volume grows with the
+grid, and at large scale these files repeat much of the same code. The role carrier keeps the code size constant
+for regular computations (Section~\ref{sec:two-carriers}). Its extension to sparse products is future work.
+
+\textbf{Optimality of the selected design.}
+The search selects the best candidate under the cost model. Its space holds the designs that the six identities
+derive, among them the published designs (Section~\ref{sec:members}). Two factors set the distance between the
+selected design and the optimum. The first is the accuracy of the cost model. The model separates two candidates
+when their gap exceeds its error (Section~\ref{sec:eval-model}). The second is the structure of the cost. The
+time of a wafer program is set by its slowest PE, and the time of a PE depends on the other PEs. A PE waits for
+their data and shares links with its neighbors. The best design of the whole is therefore a joint choice across
+all parts. The extractor uses a simplified cost that composes over the parts (Section~\ref{sec:extract}). An
+exact search prices every member of the closure, and their number grows exponentially with the grid.
+
+\textbf{Extensions of the search and the model.}
+The extractor covers the reduction trees and the cuts of the sparse kernels, and the dense kernels and the stencils
+% [2026-12-06] Matched to the cause in Section 7.4 (tile kernels priced with dense constants).
+%OLD are its next targets. Three terms extend the cost model. A per-step cost prices the stencil applications, fit on
+%OLD their compute-only and communication-only builds. A pipelining-depth term, fit on the top-four candidates, ranks
+are its next targets. Three terms extend the cost model. Tile-kernel constants fit on the stencil applications
+price their flat sweeps and the scalar statements of small tiles. A pipelining-depth term, fit on the top-four candidates, ranks
+the extracted designs first. A placement term prices the mirror band. The memory estimate is a further target, as
+five two-layer candidates passed the estimate and exceeded the memory of a PE at link time.
+
+\textbf{Static patterns.}
+A package is compiled for one sparsity pattern. Iterative solvers and time stepping reuse one pattern many times
+and amortize the compilation. Value-dependent dataflow, such as pivoting, is a future extension.
+
+\textbf{Portability.}
+The cost constants are fitted on the CS-3 of this evaluation. A new machine takes a refit through the feedback
+from stage~\stg{7} to stage~\stg{3}. The identities and the block DAG are machine independent.
+
+\wq{\textbf{Scale of the grid and the input.}
+Three limits of the current design set the largest problem that \sys handles. (1)~Every block stays resident at
+its home, so the memory of a PE sets the scale of the role carrier. On the $8{\times}8$ grid the unrolled carrier
+runs out of memory at Cholesky $n{=}256$, the role carrier takes over there, and the resident blocks bound its size
+in turn. (2)~The role program on a $16{\times}16$ grid needs a different color scheme. The current scheme gives
+every source position on a line its own color, which the color budget of a router allows on the $8{\times}8$ grid.
+A scheme with one color per direction and parity, in which the receiver selects the color by the relative position
+of the source, \wq{has been designed but not built.} (3)~Host streaming of an operand that exceeds the memory of the grid
+lies outside the search space, and every program in this paper keeps its inputs resident on the PEs.}
