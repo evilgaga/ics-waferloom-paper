@@ -360,13 +360,17 @@ We use three metrics.
 %OLD    & 131,192 & 73,285 & 1.79 \\
 %OLD    & $8{\times}8$ & $t{=}4$, $T{=}50$
 %OLD    & 131,192 & 87,210 & 1.50 \\
+% [2026-12-06] Heat baseline: Tungsten cycles per iteration over three (one iteration = ninner = 3 time steps).
+%OLD    & -- & 528.7 & -- \\
+%OLD    & -- & 546.4 & -- \\
+%OLD    & -- & 1,025.8 & -- \\
     \textbf{Heat}\rlap{$^\ddagger$}
     & $100{\times}100$ & $t{=}2$
-    & -- & 528.7 & -- \\
+    & 252.9 & 528.7 & 0.48 \\
     & $100{\times}100$ & $t{=}4$
-    & -- & 546.4 & -- \\
+    & 371.1 & 546.4 & 0.68 \\
     & $100{\times}100$ & $t{=}8$
-    & -- & 1,025.8 & -- \\
+    & 855.6 & 1,025.8 & 0.83 \\
 
     \addlinespace[2pt]
 
@@ -414,8 +418,11 @@ We use three metrics.
   \par\smallskip
 
   \textbf{Notes.}
-  $^\ddagger$\,Fold placement; an iteration of Tungsten's heat
-  spans about three of our steps, so these rows show no baseline.
+% [2026-12-06] Exact conversion of the heat baseline.
+%OLD  $^\ddagger$\,Fold placement; an iteration of Tungsten's heat
+%OLD  spans about three of our steps, so these rows show no baseline.
+  $^\ddagger$\,Fold placement. One iteration of Tungsten's heat
+  runs three time steps, and the table divides its cycles by three.
   $^\dagger$\,Baseline ported to the WSE-3 routing rules
   and the SDK 2.10 syntax, its arithmetic unchanged.
   $^*$\,CereSpMM's own timers: the largest per-PE sum
@@ -471,10 +478,16 @@ each PE updates $t^2$ cells and exchanges its halo with its four neighbors in ev
 %OLD times Tungsten's at every tile, and its totals reach 0.79 to 0.82 because Tungsten's window also holds a start-up
 %OLD of 4,200 to 11,700 cycles. In short, the generated code matches or beats Tungsten where a step carries enough work
 %OLD per cell, and the fixed cost of a step decides the small tiles.
+% [2026-12-06] Heat rows now carry a baseline (Tungsten per time step).
+%OLD step recurs $T$ times. We therefore compare one time step on all $100{\times}100$ PEs of the CS-3. The generated
+%OLD SWE at $t{=}4$ takes 1,774 cycles per step against 2,624 for Tungsten (1.48$\times$). Gray-Scott at $t{=}8$
+%OLD reaches 0.91$\times$ of Tungsten, and the other two configurations reach 0.75 and 0.78$\times$. The advantage
+%OLD grows with the work of a step:
 step recurs $T$ times. We therefore compare one time step on all $100{\times}100$ PEs of the CS-3. The generated
-SWE at $t{=}4$ takes 1,774 cycles per step against 2,624 for Tungsten (1.48$\times$). Gray-Scott at $t{=}8$
-reaches 0.91$\times$ of Tungsten, and the other two configurations reach 0.75 and 0.78$\times$. The advantage
-grows with the work of a step: from $t{=}1$ to $t{=}4$ the step of SWE grows 5.4$\times$ in Tungsten and
+SWE at $t{=}4$ takes 1,774 cycles per step against 2,624 for Tungsten (1.48$\times$). The other six configurations
+reach 0.48 to 0.91$\times$ of Tungsten: heat 0.48, 0.68 and 0.83, Gray-Scott 0.75 and 0.91, and SWE at $t{=}1$
+0.78. The ratio of heat rises with the tile, from 0.48 at $t{=}2$ to 0.83 at $t{=}8$, because the fixed cost of
+a step is spread over more cells. The advantage grows with the work of a step: from $t{=}1$ to $t{=}4$ the step of SWE grows 5.4$\times$ in Tungsten and
 2.8$\times$ in ours. Two compiler mechanisms set the cost of a step. First, the lowering merges the segment
 boundaries that wait on nothing and sends short messages as blocking moves, so a step runs as straight-line code.
 Second, the tile kernel of a small tile runs as straight-line scalar code with constant offsets. In short, the
