@@ -7,9 +7,9 @@
 \section{Background and related work}
 \label{sec:background}
 
-This section gives the facts of the machine that the design rests on, then places \sys among four groups
-of prior work, hand-written kernels for the WSE, compilers for spatial architectures, equality saturation, and
-the design of reduction trees.
+This section gives the facts of the machine that the design rests on, then places \sys among four groups of
+prior work: hand-written implementations for the WSE, compilers for the WSE and for spatial architectures,
+tensor compilers and distributed linear algebra, and the search techniques that \sys builds on.
 
 \subsection{The wafer-scale engine}
 \label{sec:wse}
@@ -78,49 +78,84 @@ keeps every generated design within them.
 \subsection{Related work}
 \label{sec:related}
 
-\paragraph{Hand-written kernels for the WSE.}
-The official \code{csl-examples} repository holds a right-looking Cholesky, a SUMMA GEMM and a GEMV on the
-\code{collectives\_2d} library, a hypersparse SpMV, and the 25-point stencil~\cite{csl-examples}. WaferLLM
-writes MeshGEMM and MeshGEMV for the WSE-3 and reduces with a two-phase allreduce of synchronous fabric adds in
-f16~\cite{waferllm}. CereSpMM holds one sparse tile per PE, broadcasts the dense operand down the columns and
-reduces along the rows~\cite{cerespmm}. The HLRS \code{cerebras-spmv} holds a row strip per PE, replicates the
-dense vector, and offers several encodings of the matrix~\cite{hlrs-spmv}. Shah et al.\ keep the dense operand stationary and stream
-the sparse one through router PEs~\cite{shah-spmm}. A community LU without pivoting exists for the
-simulator~\cite{sandoval-lu}. The Cerebras Labs SDK writes applications at the level of equations in
-Tungsten and places them with Paint, and its examples include the heat equation, Gray-Scott and the shallow
-water equations~\cite{tungsten}. Each of these kernels fixes its layout, its tree and its protocol in the
-source. Section~\ref{sec:members} shows that the sparse designs are members of one closure, and
-Section~\ref{sec:eval} runs every kernel with available code on the same machine and window as the generated
-code.
+\paragraph{Hand-written implementations for the WSE.}
+Each published implementation fixes one design in its source. The official \code{csl-examples} provide
+Cholesky, GEMM, GEMV, SpMV and a stencil~\cite{csl-examples}. For dense kernels, WaferLLM contributes
+MeshGEMM and MeshGEMV~\cite{waferllm}, and a community project adds LU~\cite{sandoval-lu}. For sparse kernels,
+the HLRS \code{cerebras-spmv}~\cite{hlrs-spmv}, CereSpMM~\cite{cerespmm} and Shah et al.~\cite{shah-spmm} each
+choose one distribution of the operands and one reduction. Luczynski et al.~\cite{hpdc24} and the Bine
+trees~\cite{bine} optimize the reduction tree itself. At the application level, the Cerebras Labs SDK offers
+Tungsten and Paint~\cite{tungsten}. \sys treats these designs as points of one space.
+Section~\ref{sec:members} shows that the sparse designs are members of one closure, and
+Section~\ref{sec:eval} measures the implementations with available code as baselines.
 
-\paragraph{Compilers and languages for spatial architectures.}
-Spatial is a language for accelerators on FPGAs and CGRAs with a design-space exploration over its
-parameters~\cite{spatial}. SpaDA compiles a stencil DSL to CSL~\cite{spada}, and the EPCC
-\code{wse-stencil} lowers the MLIR stencil dialect to CSL through xDSL and runs on the WSE-3 with one
-column of the domain per PE~\cite{wse-stencil}. csl++ adds structured coroutines to CSL and replaces the
-task round trips of a protocol with direct calls~\cite{cslpp}. P3Z compiles lossy compressors written as
-Python tensor operators to CSL~\cite{p3z}. Every PE runs the whole compressor on its own block, the PEs
-communicate once at the end to place their outputs, and its tuner avoids the pipelined layouts that would
-communicate per block. Fabrica is an LLM agent that translates CUDA
-kernels to CSL and tunes them~\cite{fabrica}, and WaferTetris studies free mappings of workloads onto the
-wafer~\cite{wafertetris}. The stencil compilers take one fixed mapping and one fixed exchange, and the compression
-compiler has no dependence between PEs to express. The agent
-takes a kernel, and its search is the agent's own. \sys takes the equation, searches a closure of
-identities with a cost model calibrated on the machine, and emits CSL that five checks verify, for the sparse
-products, the factorisations and the stencils in one pipeline.
+\paragraph{Compilers for the WSE and for spatial architectures.}
+Existing compilers generate code from a higher-level input, and each takes the algorithm as given.
+SpaDA~\cite{spada} and \code{wse-stencil}~\cite{wse-stencil} compile stencil programs to CSL with one mapping
+of the domain. P3Z compiles lossy compressors, and every PE runs the whole compressor on its own
+block~\cite{p3z}. csl++ adds structured coroutines to CSL~\cite{cslpp}. Fabrica translates CUDA kernels to CSL
+with an LLM agent~\cite{fabrica}, and WaferTetris studies free-form mappings of a workload onto the
+wafer~\cite{wafertetris}. Among spatial architectures, Spatial explores the parameters of a design for FPGAs
+and CGRAs~\cite{spatial}, Plasticine is a reconfigurable architecture for parallel patterns~\cite{plasticine},
+and Dalorex runs every task on the tile that holds its data~\cite{dalorex}. \sys
+starts one level higher, from the equation. It searches over equivalent algorithms as well as mappings, ranks
+them with a cost model calibrated on the machine, and covers sparse products, factorizations and stencils in
+one pipeline.
 
-\paragraph{Equality saturation.}
-An e-graph stores every term reachable by a set of rewrite rules and merges the terms the rules prove
-equal~\cite{egg}. egglog adds Datalog rules and a query language on top of it~\cite{egglog}. \sys
-writes its six identities as egglog rules and uses the saturated e-graph for two things, the membership test
-of a published design and the definition of the search space (Section~\ref{sec:identities}).
+\paragraph{Tensor compilers and distributed linear algebra.}
+The design space that \sys searches has a long history on clusters. SUMMA~\cite{summa} and the 2.5D
+algorithms~\cite{solomonik-25d} are points of this space for the dense product. Halide separates an algorithm
+from its schedule~\cite{halide}, and TACO compiles sparse and dense tensor expressions~\cite{taco}. DISTAL and
+SpDISTAL let the user describe the data distribution and the computation distribution of a tensor
+expression~\cite{distal,spdistal}. ATLAS and OSKI tune kernels automatically for a machine~\cite{atlas,oski}.
+In these systems the user or an empirical search selects the design. \sys derives the designs from algebraic
+identities and selects one with a cost model calibrated on the wafer.
 
-\paragraph{Reduction trees.}
-Luczynski et al.\ give near-optimal reduce and allreduce schedules for the WSE under a spatial cost
-model~\cite{hpdc24}, and the Bine trees improve the locality of a collective on a mesh~\cite{bine}. WaferLLM
-reduces with two trees that travel in opposite directions on a line~\cite{waferllm}. In \sys these
-schedules are members of the closure, generated by the commutation of an add and the segment split
-(Section~\ref{sec:identities}), and the named families enter the tree search as starting points.
+\paragraph{Search techniques.}
+\sys builds on equality saturation. An e-graph stores every term reachable by a set of rewrite rules and merges
+the terms that the rules prove equal~\cite{egg}, and egglog adds Datalog rules and a query language on top of
+it~\cite{egglog}. SPORES applies equality saturation to linear algebra expressions and selects the cheapest
+equivalent expression~\cite{spores}. \sys applies it to the distribution of a computation on the wafer and
+writes its six identities on block ranges as egglog rules. The saturated e-graph defines the search
+space and tests the membership of a published design (Section~\ref{sec:identities}). Equality saturation,
+cost models and static dataflow are established techniques. The contribution of \sys is their combination for
+block dataflow on the WSE, from the equation to verified CSL.
 
-The next section walks one SpMV through the seven stages of \sys on the machine of
-Section~\ref{sec:wse}.
+% ---- Previous text of the related work (before the 2026-12-05 rewrite), kept for reference ----
+% \paragraph{Hand-written kernels for the WSE.}
+% The official \code{csl-examples} repository holds a right-looking Cholesky, a SUMMA GEMM and a GEMV on the
+% \code{collectives\_2d} library, a hypersparse SpMV, and the 25-point stencil~\cite{csl-examples}. WaferLLM
+% writes MeshGEMM and MeshGEMV for the WSE-3 and reduces with a two-phase allreduce of synchronous fabric adds in
+% f16~\cite{waferllm}. CereSpMM holds one sparse tile per PE, broadcasts the dense operand down the columns and
+% reduces along the rows~\cite{cerespmm}. The HLRS \code{cerebras-spmv} holds a row strip per PE, replicates the
+% dense vector, and offers several encodings of the matrix~\cite{hlrs-spmv}. Shah et al.\ keep the dense operand stationary and stream
+% the sparse one through router PEs~\cite{shah-spmm}. A community LU without pivoting exists for the
+% simulator~\cite{sandoval-lu}. The Cerebras Labs SDK writes applications at the level of equations in
+% Tungsten and places them with Paint, and its examples include the heat equation, Gray-Scott and the shallow
+% water equations~\cite{tungsten}. Each of these kernels fixes its layout, its tree and its protocol in the
+% source. Section~\ref{sec:members} shows that the sparse designs are members of one closure, and
+% Section~\ref{sec:eval} runs every kernel with available code on the same machine and window as the generated
+% code.
+%
+% \paragraph{Compilers and languages for spatial architectures.}
+% Spatial is a language for accelerators on FPGAs and CGRAs with a design-space exploration over its
+% parameters~\cite{spatial}. SpaDA compiles a stencil DSL to CSL~\cite{spada}, and the EPCC
+% \code{wse-stencil} lowers the MLIR stencil dialect to CSL through xDSL and runs on the WSE-3 with one
+% column of the domain per PE~\cite{wse-stencil}. csl++ adds structured coroutines to CSL and replaces the
+% task round trips of a protocol with direct calls~\cite{cslpp}. P3Z compiles lossy compressors written as
+% Python tensor operators to CSL~\cite{p3z}. Every PE runs the whole compressor on its own block, the PEs
+% communicate once at the end to place their outputs, and its tuner avoids the pipelined layouts that would
+% communicate per block. Fabrica is an LLM agent that translates CUDA
+% kernels to CSL and tunes them~\cite{fabrica}, and WaferTetris studies free mappings of workloads onto the
+% wafer~\cite{wafertetris}. The stencil compilers take one fixed mapping and one fixed exchange, and the compression
+% compiler has no dependence between PEs to express. The agent
+% takes a kernel, and its search is the agent's own. \sys takes the equation, searches a closure of
+% identities with a cost model calibrated on the machine, and emits CSL that five checks verify, for the sparse
+% products, the factorisations and the stencils in one pipeline.
+%
+% \paragraph{Equality saturation.}
+% An e-graph stores every term reachable by a set of rewrite rules and merges the terms the rules prove
+% equal~\cite{egg}. egglog adds Datalog rules and a query language on top of it~\cite{egglog}. \sys
+% writes its six identities as egglog rules and uses the saturated e-graph for two things, the membership test
+% of a published design and the definition of the search space (Section~\ref{sec:identities}).
+% ---- end of the previous text ----

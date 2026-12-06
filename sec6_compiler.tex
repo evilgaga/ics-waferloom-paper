@@ -1,134 +1,313 @@
 % Section 6: From the kept member to a program (stages 4, 5, 6 and the verification chain of stage 7).  ICS format.
-% Needs booktabs and array in the preamble.
-% Sources: compiler/expand_df.py (relay / multicast / segments / ring, queue budget), fabric.py + ring_colors.py
-% (routes, switch positions, RingFabric), compiler/emit_interp.py (instruction list, WAITM, lookahead, ring wait rule),
-% compiler/stream_fuse.py (fused add, forward, fabric operands), compiler/gen_lean.py + emit_df_unrolled.py (unrolled
-% carrier, PE classes), compiler/parametric.py + emit_role.py (role carrier), tilegen.py (library kernels, hoisted /
-% materialised emission, DSD pooling), kernelgen.py + agent/prompts/format_api.md + agent/format_harness.py (statement
-% kernels, format plugins), compiler/check_package.py, check_role.py, csl_lint.py, interp_numpy.py (verification).
-% docs/color_ring_design.md, experiments/README_experiments.md §5-8, §22-31.  No numbers; silicon is Section 7.
+% Needs booktabs, array and listings in the preamble.
+% Sources: compiler/expand_df.py (relay / multicast / segments / ring, queue budget, SEND_BUF_WORDS blocking sends,
+% merge_trivial), fabric.py + ring_colors.py (routes, switch positions, RingFabric), compiler/emit_interp.py
+% (instruction list, WAITM, lookahead, ring wait rule), compiler/stream_fuse.py (fused add, forward, fabric
+% operands), compiler/gen_lean.py + emit_df_unrolled.py (unrolled carrier, PE classes), compiler/parametric.py +
+% emit_role.py (role carrier), tilegen.py (library kernels, hoisted / materialised emission, DSD pooling, flat
+% sweeps, UNROLL_SCALAR), kernelgen.py + agent/prompts/format_api.md + agent/format_harness.py (statement kernels,
+% format plugins), compiler/check_package.py, check_role.py, csl_lint.py, interp_numpy.py (verification).
+% Listing 2: experiments/paper_example/spmm_2x2_32_N4_nnz/pe_class2.csl (PE(1,0), set_tile_code(0, 1)), with the wait
+% plumbing of seg_0 and seg_1 and the async options elided, long lines split.
+% [2026-12-05] Restructured after the reference papers: problem and key idea first, each subsection opens with the
+% constraint it answers, Listing 2 carries the running example to CSL, build history removed (batch5, the observed
+% misplacement), the blocking sends and the scalar unrolling of Section 7.2 described as design.  The previous text
+% is kept at the end of this file as comments.
 % Style rules: paper/STYLE.md.
 
 \section{CSL Code Generator}
 \label{sec:carriers}
 
-The CSL Code Generator turns the member selected by the Identity Search Engine into an executable package.
-Stages~\stg{4} to \stg{6} of Figure~\ref{fig:pipeline} lower its communication to the fabric, choose its PE program form
-(the \term{carrier}), and generate its tile kernels. Stage~\stg{7} verifies the result. The selected member
-specifies the block computation and its placement; the generator derives routes, allocates colours and queues,
-and emits the protocol and local arithmetic under the PE's register and memory constraints. The following
-subsections describe communication, carriers, tile kernels and verification in that order.
+The selected member states which blocks move between which PEs. The fabric needs more. Every message needs a route
+and a color, every receive an input queue, and every PE a program that fits in its 48\,KB next to its blocks. The
+key idea of the generator is that each of these decisions follows mechanically from the homes and the schedule, so
+the member is its whole input. Stage~\stg{4} lowers the communication (Section~\ref{sec:lowering}), stage~\stg{5}
+chooses the program form, the \term{carrier} (Section~\ref{sec:two-carriers}), and stage~\stg{6} generates the tile
+kernels (Section~\ref{sec:kernels}). Stage~\stg{7} verifies the package (Section~\ref{sec:verify}). Every step stays
+within the four budgets of a PE: memory, colors, input queues and descriptor registers.
 
-\subsection{Communication derived from homes}
+\subsection{Lowering of the communication}
 \label{sec:lowering}
 
-Communication follows from the homes of blocks and operations. An operation runs at the home of its output.
-If an operand is remote, the scheduler groups consumers of the same block version into row and column
-multicasts. When the source and destination share neither coordinate, an intermediate PE on the source's row
-forwards the block along the destination's column. A reduction edge requires communication when its two partials
-have different homes (Figure~\ref{fig:mapping}; stage~\stg{2} of Section~\ref{sec:example}). The search runs this derivation for every candidate, as the cost model
-prices the derived messages (Section~\ref{sec:cost}). The generator starts from the schedule of the selected member.
+The lowering turns the messages of the member into routes, colors and queues. The messages themselves follow from
+invariant H3. If an operand is remote, the scheduler groups the consumers of the same block version into row and
+column multicasts. When the source and the destination differ in both coordinates, an intermediate PE on the source's
+row forwards the block along the destination's column. A reduction edge needs a message when its two partials have
+different homes (Figure~\ref{fig:mapping}). The search runs this derivation for every candidate; the generator runs
+the rest of the lowering once, on the selected member.
 
-Stage~\stg{4} lowers messages to routes, colours and queues. A \term{colour} is a virtual channel of the
-fabric; a router stores one route per colour in each of four switch positions. \sys supports four lowerings:
-relay, multicast, \term{segments} and \term{ring}. Relay forwards a block through PE code at each hop. Multicast
-floods a line on one colour per source position. Segments assigns a pass-through route to each message, while
-ring reuses colours across switch positions. These choices trade forwarding work against colours and switch
-positions. If a PE needs more receive colours than it has queues, the step is split into \term{sub-steps}, each
-with its own wait. Queues are rebound between sub-steps.
+The lowering trades forwarding work against colors and switch positions. A \term{color} is a virtual channel of the
+fabric, and a router stores one route per color in each of four switch positions. \sys has four lowerings.
+\emph{Relay} forwards a block through PE code at each hop. \emph{Multicast} floods a line on one color per source
+position. \emph{Segments} gives each message a pass-through route. \emph{Ring} reuses colors across switch
+positions. If a PE needs more receive colors than it has queues, the step splits into \term{sub-steps}, each with its
+own wait, and the queues are rebound between sub-steps. Short messages lower to blocking moves, and the generator
+merges the segment boundaries that have an empty wait, so a step of a stencil runs as straight-line code. For the
+running example, the lowering assigns two colors, two input queues and segment routes to the four messages.
 
-The ring lowering reuses colours across a cyclic sequence of sources. It works for the block-cyclic factorisations, whose
-sources on a line repeat in a fixed sequence. Each ring reuses a colour on one axis through four switch
-positions and advances at the end of each stream. Every message is a \term{flood stream}, a flood from its source to both ends of its line, so the route of a
-PE depends only on the side of the source. A stream closes with an advance, a control wavelet that moves every
-router on the line to its next position, so four sources share one colour in turn. A PE sources a stream on a
-colour only after its previous receive on that colour has completed, and this rule keeps every router in step.
-The required colour count is set by the number of rings needed on the busiest line. Repeating a source
-sequence reuses its routes and colours.
+The ring lowering serves the block-cyclic factorizations, whose sources on a line repeat in a fixed sequence. Each
+ring reuses one color on one axis through four switch positions. Every message is a \term{flood stream}, a flood
+from its source to both ends of its line, so the route of a PE depends only on the side of the source. A stream
+closes with an advance, a control wavelet that moves every router on the line to its next position, so four sources
+share one color in turn. A PE sources a stream on a color after its previous receive on that color completes, and
+this rule keeps every router in step. The busiest line sets the number of rings, and a repeated source sequence
+reuses its routes and colors.
 
-Streaming fusion removes the landing of a message. It works for the messages of a reduction. It consists of a
-fused add and a forward. The fused add consumes the receive from the input queue with one \code{@fadds}, so the
-add rides on the receive for one task post (Figure~\ref{fig:cost}). The forward streams the sum out as the input streams in, so a chain
-reduction becomes a pipeline. The cost model of Section~\ref{sec:cost} prices both forms.
+Streaming fusion removes the landing of a reduction message. A \emph{fused add} consumes the receive from the input
+queue with one \code{@fadds}, so the add rides on the receive for one task post (Figure~\ref{fig:cost}). A
+\emph{forward} streams the sum out as the input streams in, so a chain reduction becomes a pipeline. The cost model
+prices both forms, and the lowering thus gives every message a protocol that the model has priced.
 
 \subsection{Two carriers}
 \label{sec:two-carriers}
 
-Stage~\stg{5} chooses the carrier. \sys has two, the \term{unrolled carrier}, a straight-line program per
-PE class, and the role carrier, one program for every PE driven by per-level descriptors. The unrolled carrier
-works for small problems and for the A/B tests of the emitter switches. The role carrier works for problems
-whose straight-line program would exceed the memory of a PE.
+The memory of a PE bounds its program, so the program form must match the size of the problem. \sys has two
+carriers. The \term{unrolled carrier} is a straight-line program per PE class and suits small problems. The
+\term{role carrier} is one program for every PE, driven by per-level descriptors, and suits the problems whose
+straight-line program would overflow the memory of a PE.
 
-The unrolled carrier is a straight-line list of receives, sends, kernel calls, waits and an end, in the order
-of the schedule (stage~\stg{5} of Section~\ref{sec:example}). A \term{PE class} is the set of PEs with the same list
-and the same queue map, and the emitter writes one code file per class. Three emitter switches, \code{H}
-(hoisted descriptors), \code{S} (pass-through routes) and \code{D} (the direct completion protocol), select
-between the generated form and the form of the hand-written kernels, and Section~\ref{sec:eval} reports their
-A/B on silicon.
+The unrolled carrier lists the receives, sends, kernel calls and waits of a PE in the order of the schedule, then an
+end (Listing~\ref{lst:example}). A \term{PE class} is the set of PEs with the same list and the same queue map, and
+the emitter writes one code file per class. Three emitter switches, \code{H} (hoisted descriptors), \code{S}
+(pass-through routes) and \code{D} (the direct completion protocol), select between the generated form and the form
+of the hand-written kernels. Section~\ref{sec:eval-hand} reports their effect on silicon.
 
-The role carrier uses one program parameterised by PE coordinates. Its loop structure is independent of the
-problem size: loops enumerate the owned blocks, and affine expressions determine statement levels
-(Section~\ref{sec:frontends}). The descriptors, buffers and resident blocks still consume memory that can grow
-with the problem.
-Four components implement the role carrier. A \term{descriptor} lists each level's transfers, colours and
-landing slots. Two sets of slots alternate by level parity, allowing the next level's receives to land while
-the current level reads its inputs. A pre-wait completes outstanding receives before their queues are rebound.
-An advance function runs the level's sub-steps and operations when queue completion tasks invoke it.
-A two-axis \term{stagger} separates row and column transfers into different sub-steps, adding a wait per level.
-This mitigates the received-word misplacement observed with concurrent transfers on both axes. The staggered
-role GEMM passes the hardware correctness checks in Section~\ref{sec:eval-hand}.
+The role carrier is one program parameterized by the coordinates of the PE. Its loops enumerate the owned blocks,
+and the affine level expressions of Section~\ref{sec:forms} select the statements of each level, so its loop
+structure stays the same at every problem size. Its descriptors, buffers and resident blocks still grow with the
+problem. Four components implement it. A \term{descriptor} lists the transfers, colors and landing slots of each
+level. Two sets of slots alternate by level parity, so the receives of the next level land while the current level
+reads its inputs. A pre-wait completes the outstanding receives before their queues are rebound. An advance function
+runs the sub-steps and operations of a level when the queue completion tasks invoke it. A two-axis
+\term{stagger} places row and column transfers in different sub-steps, so a PE receives on one axis at a time. The
+stagger adds one wait per level, and the staggered role GEMM passes the hardware correctness checks of
+Section~\ref{sec:eval-hand}.
 
 \subsection{Generated tile kernels}
 \label{sec:kernels}
 
-Stage~\stg{6} generates the local kernel for each block operation. Library kernels are vectorised from a
-scalar loop IR, and statement kernels are derived from an index statement and its operand formats. A plugin
-interface supplies the packing and traversal of each sparse format. In both generation paths, one loop
-structure yields CSL text, NumPy semantics and a cost formula. This keeps the implementation used for cost
-estimation aligned with the one used for verification; measured cycles calibrate the formula.
+% [2026-12-06] Syntax coloring and line numbers of the CSL.
+%OLD \begin{lstlisting}[float=t,label=lst:example,caption={Generated CSL of PE$(1,0)$ in the running example: the tile kernel of the product (stage 6) and the unrolled program (stage 5).}]
+\begin{lstlisting}[float=t,language=CSL,numbers=left,xleftmargin=1.3em,framexleftmargin=1.3em,label=lst:example,caption={Generated CSL of PE$(1,0)$ in the running example: the tile kernel of the product (stage 6) and the unrolled program (stage 5).}]
+fn k_CAB_coo_dense(out: i16, in0: i16, in1: i16,
+                   in2: i16, N: i16) void {
+  const nnz: i16 = @as(i16, store[in0]);
+  const ri: i16 = in0 + 1; const ci: i16 = ri + nnz;
+  const va: i16 = ci + nnz;
+  var row = @get_dsd(mem1d_dsd,
+              .{ .tensor_access = |i|{1} -> store[i] });
+  row = @set_dsd_length(row, @as(u16, N));
+  var k: i16 = 0;
+  while (k < nnz) : (k += 1) {
+    const r: i16 = @as(i16, store[ri + k]);
+    const c: i16 = @as(i16, store[ci + k]);
+    const v: f32 = store[va + k];
+    var O = @increment_dsd_offset(row, out + r * N, f32);
+    var X = @increment_dsd_offset(row, in1 + c * N, f32);
+    @fmacs(O, O, X, v);
+  }
+}
+fn seg_0() void {  // receive B_0 (72 words); wait
+  @fmovs(mem(175, 72), @set_dsd_length(fin2, 72), ...); }
+fn seg_1() void {  // product; receive-and-add P_11; wait
+  k_CAB_coo_dense(91, 0, 175, 0, 4);
+  @fadds(mem(91, 84), mem(91, 84),
+         @set_dsd_length(fin3, 84), ...); }
+fn seg_2() void { finish(); }
+\end{lstlisting}
 
-A library kernel is written once as scalar loops over affine array accesses. The vectoriser turns the innermost
-loop into one DSD builtin when the statement has a builtin shape and interval arithmetic on the index differences
-proves its iterations independent. Emission has two forms, the A/B of the \code{H} switch. \term{Hoisted}
-emission builds each descriptor once at the loop level where its offset is known and advances it per iteration.
-\term{Materialised} emission builds a fresh descriptor per operand per statement. The hardware holds a fixed
-small pool of descriptor registers, so hoisted emission assigns the loop-independent operands to a few pooled
-slots right before the statement, and the operands of one loop that differ by a constant offset share a
-\term{family}, one descriptor whose members add their offset at the use. When the accesses permit it, a
-rectangular loop nest becomes a single vector sweep with one-dimensional descriptors. For $r$ rows, width $c$
-and row stride $s$, the sweep spans $(r-1)s+c$ elements. It covers exactly the tile when $s=c$; inside a halo
-frame it also touches cells between consecutive interior rows. The kernel permits this form only when those
-extra accesses are safe and the overwritten halo cells are replaced before they are read. This trades extra
-element work for simpler descriptors. The batch5 kernels with several four-dimensional descriptors exceeded
-the machine compiler's register limit, motivating the one-dimensional form. Descriptor allocation depends on
-the compiler toolchain, so compilation on the target remains the feasibility check.
+Stage~\stg{6} generates the local kernel of every block operation. One loop structure yields its CSL text, its
+NumPy semantics and its cost formula. The cost model and the verification therefore see the same kernel that runs on
+the PE, and measured cycles calibrate its formula. Library kernels are vectorized from a scalar loop IR. Statement
+kernels are derived from an index statement and the formats of its operands.
 
-A statement kernel is generated from the statement, the driver format and the dense operand. The \term{driver}
-is the first sparse operand, and its \term{driver format} says how the tile is packed and how its nonzeros are
-walked. The loop walks the driver's nonzeros and binds its row, its column and its value, and every other
-operand is addressed by the bound indices. The body is one vector multiply-add over the row length when the
-free dense index lies in the output, a scalar dot loop when that index is reduced, and a scalar multiply-add
-otherwise (stage~\stg{6} of Section~\ref{sec:example}).
+A library kernel is written once as scalar loops over affine array accesses. The vectorizer turns the innermost loop
+into one DSD builtin when the statement has a builtin shape and interval arithmetic on the index differences proves
+its iterations independent. The sixteen descriptor registers of a PE shape the emission, which has two forms, the
+A/B of the \code{H} switch. \term{Hoisted} emission builds each descriptor once, at the loop level where its offset
+is known, and advances it per iteration. \term{Materialized} emission builds a fresh descriptor per operand per
+statement. Hoisted emission assigns the loop-independent operands to a few pooled slots right before the statement.
+The operands of one loop that differ by a constant offset share a \term{family}, one descriptor whose members add
+their offset at the use. A rectangular loop nest becomes a single vector sweep with one-dimensional descriptors when
+its accesses permit it. For $r$ rows of width $c$ and row stride $s$, the sweep spans $(r-1)s+c$ elements. Inside a
+halo frame it also touches the cells between consecutive interior rows, so the kernel takes this form only when the
+overwritten halo cells are rewritten before their next read. The sweep trades extra element work for fewer and
+smaller descriptors. A small tile takes a third form: its loop runs as straight-line scalar code with constant
+offsets, which removes the loop control. The machine compiler allocates the descriptors, so compilation on the
+target remains the final feasibility check.
 
-A storage-format \term{plugin} implements four methods: tile packing, CSL header decoding, CSL nonzero
-traversal, and the corresponding Python traversal. The statement generator uses this interface to build kernels
-for supported statements. An LLM can therefore propose a new format through one plugin file. A harness checks
-the packing round trip, executes the generated package and runs CSL lint before comparing its estimated cost
-with the built-in formats. Hardware measurements determine whether the format improves performance.
+A statement kernel is generated from the statement, the driver format and the dense operand. The \term{driver} is
+the first sparse operand, and its \term{driver format} says how the tile is packed and how its nonzeros are walked.
+The loop walks the nonzeros of the driver and binds their row, column and value, and every other operand is
+addressed by the bound indices. The body is one vector multiply-add over the row length when the free dense index
+lies in the output, a scalar dot loop when that index is reduced, and a scalar multiply-add otherwise. For the
+running example with the COO driver format, the kernel has one \code{@fmacs} of length $N$ per stored nonzero
+(Listing~\ref{lst:example}), and its cost formula gives the 58 cycles per nonzero of Section~\ref{sec:cost}.
+
+A storage-format \term{plugin} opens the statement kernels to new formats. It implements four methods: tile packing,
+CSL header decoding, CSL nonzero traversal and the matching Python traversal. The statement generator builds the
+kernels of every supported statement through this interface, so an LLM can propose a new format as one plugin file.
+A harness checks the packing round trip, executes the generated package and runs the CSL lint, and then compares the
+estimated cost with the built-in formats. Hardware measurements decide whether the format improves performance.
+
+Listing~\ref{lst:example} puts the stages together for PE$(1,0)$ of the running example. The program receives
+$B_0$, runs the product kernel, receives $P_{11}$ with the add fused into the receive, and ends. Each line follows
+from the member of Section~\ref{sec:example}: the routes and queues from its homes, the order from its schedule, and
+the kernel from its statement and the COO format.
 
 \subsection{Verification}
 \label{sec:verify}
 
-Stage~\stg{7} verifies the pipeline at five levels: (1)~NumPy execution of the schedule, (2)~instruction-level
-execution of the package, (3)~a DMA-timing mirror for role programs, (4)~CSL lint, and (5)~comparison of the device
-output with the expected store on CS-3. The NumPy execution runs the block DAG on the blocks and
-compares with a reference. The executor runs every PE's instruction list on the generated routes through
-per-queue FIFOs. For the role carrier, the \term{mirror} emits a Python program from the same AST and
-executes it with an asynchronous fabric driver. It detects accesses to a slot whose receive is still in flight.
-The lint checks the CSL text against the facts learned on the hardware runs, among them the queue and colour
-budgets. The run on CS-3 compares the final store with the expected store of the schedule. The mirror models
-the fabric above the hardware's landing layer, and the misplacement of received words that
-Section~\ref{sec:eval} reports lies below that layer, so silicon found it and the mirror passed.
+Stage~\stg{7} checks the package at five levels: (1)~NumPy execution of the schedule, (2)~instruction-level execution of the package, (3)~a DMA-timing mirror for role
+programs, (4)~CSL lint, and (5)~comparison of the device output with the expected store on CS-3. The NumPy execution
+runs the block DAG on the blocks and compares the result with a reference. The executor runs the instruction list of
+every PE on the generated routes through per-queue FIFOs. For the role carrier, the \term{mirror} emits a Python
+program from the same AST and executes it with an asynchronous fabric driver; it detects accesses to a slot whose
+receive is still in flight. The lint checks the CSL text against the queue and color budgets and the other facts
+learned on hardware. The run on CS-3 compares the final store with the expected store of the schedule. The mirror
+models the fabric down to the landing of a message, and the CS-3 run covers the layers below it. For the running
+example, the NumPy execution matches LAPACK to $4.8\times10^{-7}$, the executor reproduces the expected store to the
+same error, and the lint accepts the package. The five levels run each check as early as it can run: four run on the host,
+and only the fifth needs the CS-3.
 
-Section~\ref{sec:eval} compares the generated programs with hand-written implementations, evaluates carrier
-and lowering choices, and tests the cost model against hardware measurements.
+% ---- [2026-12-05] previous text of this file, kept for reference ----
+%% Section 6: From the kept member to a program (stages 4, 5, 6 and the verification chain of stage 7).  ICS format.
+%% Needs booktabs and array in the preamble.
+%% Sources: compiler/expand_df.py (relay / multicast / segments / ring, queue budget), fabric.py + ring_colors.py
+%% (routes, switch positions, RingFabric), compiler/emit_interp.py (instruction list, WAITM, lookahead, ring wait rule),
+%% compiler/stream_fuse.py (fused add, forward, fabric operands), compiler/gen_lean.py + emit_df_unrolled.py (unrolled
+%% carrier, PE classes), compiler/parametric.py + emit_role.py (role carrier), tilegen.py (library kernels, hoisted /
+%% materialised emission, DSD pooling), kernelgen.py + agent/prompts/format_api.md + agent/format_harness.py (statement
+%% kernels, format plugins), compiler/check_package.py, check_role.py, csl_lint.py, interp_numpy.py (verification).
+%% docs/color_ring_design.md, experiments/README_experiments.md §5-8, §22-31.  No numbers; silicon is Section 7.
+%% Style rules: paper/STYLE.md.
+%
+%\section{CSL Code Generator}
+%\label{sec:carriers}
+%
+%The CSL Code Generator turns the member selected by the Identity Search Engine into an executable package.
+%Stages~\stg{4} to \stg{6} of Figure~\ref{fig:pipeline} lower its communication to the fabric, choose its PE program form
+%(the \term{carrier}), and generate its tile kernels. Stage~\stg{7} verifies the result. The selected member
+%specifies the block computation and its placement; the generator derives routes, allocates colours and queues,
+%and emits the protocol and local arithmetic under the PE's register and memory constraints. The following
+%subsections describe communication, carriers, tile kernels and verification in that order.
+%
+%\subsection{Lowering of the communication}
+%\label{sec:lowering}
+%
+%Communication follows from the homes of blocks and operations. An operation runs at the home of its output.
+%If an operand is remote, the scheduler groups consumers of the same block version into row and column
+%multicasts. When the source and destination share neither coordinate, an intermediate PE on the source's row
+%forwards the block along the destination's column. A reduction edge requires communication when its two partials
+%have different homes (Figure~\ref{fig:mapping}; Section~\ref{sec:example}). The search runs this derivation for every candidate, as the cost model
+%prices the derived messages (Section~\ref{sec:cost}). The generator starts from the schedule of the selected member.
+%
+%Stage~\stg{4} lowers messages to routes, colours and queues. A \term{colour} is a virtual channel of the
+%fabric; a router stores one route per colour in each of four switch positions. \sys supports four lowerings:
+%relay, multicast, \term{segments} and \term{ring}. Relay forwards a block through PE code at each hop. Multicast
+%floods a line on one colour per source position. Segments assigns a pass-through route to each message, while
+%ring reuses colours across switch positions. These choices trade forwarding work against colours and switch
+%positions. If a PE needs more receive colours than it has queues, the step is split into \term{sub-steps}, each
+%with its own wait. Queues are rebound between sub-steps. For the running example, the lowering assigns two
+%colours, two input queues and segment routes to the four messages.
+%
+%The ring lowering reuses colours across a cyclic sequence of sources. It works for the block-cyclic factorisations, whose
+%sources on a line repeat in a fixed sequence. Each ring reuses a colour on one axis through four switch
+%positions and advances at the end of each stream. Every message is a \term{flood stream}, a flood from its source to both ends of its line, so the route of a
+%PE depends only on the side of the source. A stream closes with an advance, a control wavelet that moves every
+%router on the line to its next position, so four sources share one colour in turn. A PE sources a stream on a
+%colour only after its previous receive on that colour has completed, and this rule keeps every router in step.
+%The required colour count is set by the number of rings needed on the busiest line. Repeating a source
+%sequence reuses its routes and colours.
+%
+%Streaming fusion removes the landing of a message. It works for the messages of a reduction. It consists of a
+%fused add and a forward. The fused add consumes the receive from the input queue with one \code{@fadds}, so the
+%add rides on the receive for one task post (Figure~\ref{fig:cost}). The forward streams the sum out as the input streams in, so a chain
+%reduction becomes a pipeline. The cost model of Section~\ref{sec:cost} prices both forms.
+%
+%\subsection{Two carriers}
+%\label{sec:two-carriers}
+%
+%Stage~\stg{5} chooses the carrier. \sys has two, the \term{unrolled carrier}, a straight-line program per
+%PE class, and the role carrier, one program for every PE driven by per-level descriptors. The unrolled carrier
+%works for small problems and for the A/B tests of the emitter switches. The role carrier works for problems
+%whose straight-line program would exceed the memory of a PE.
+%
+%The unrolled carrier is a straight-line list of receives, sends, kernel calls, waits and an end, in the order
+%of the schedule. In the running example, the program of PE$(1,0)$ reads receive $B_0$, wait, product,
+%receive-and-add $P_{11}$, wait, end. A \term{PE class} is the set of PEs with the same list
+%and the same queue map, and the emitter writes one code file per class. Three emitter switches, \code{H}
+%(hoisted descriptors), \code{S} (pass-through routes) and \code{D} (the direct completion protocol), select
+%between the generated form and the form of the hand-written kernels, and Section~\ref{sec:eval} reports their
+%A/B on silicon.
+%
+%The role carrier uses one program parameterised by PE coordinates. Its loop structure is independent of the
+%problem size: loops enumerate the owned blocks, and affine expressions determine statement levels
+%(Section~\ref{sec:frontends}). The descriptors, buffers and resident blocks still consume memory that can grow
+%with the problem.
+%Four components implement the role carrier. A \term{descriptor} lists each level's transfers, colours and
+%landing slots. Two sets of slots alternate by level parity, allowing the next level's receives to land while
+%the current level reads its inputs. A pre-wait completes outstanding receives before their queues are rebound.
+%An advance function runs the level's sub-steps and operations when queue completion tasks invoke it.
+%A two-axis \term{stagger} separates row and column transfers into different sub-steps, adding a wait per level.
+%This mitigates the received-word misplacement observed with concurrent transfers on both axes. The staggered
+%role GEMM passes the hardware correctness checks in Section~\ref{sec:eval-hand}.
+%
+%\subsection{Generated tile kernels}
+%\label{sec:kernels}
+%
+%Stage~\stg{6} generates the local kernel for each block operation. Library kernels are vectorised from a
+%scalar loop IR, and statement kernels are derived from an index statement and its operand formats. A plugin
+%interface supplies the packing and traversal of each sparse format. In both generation paths, one loop
+%structure yields CSL text, NumPy semantics and a cost formula. This keeps the implementation used for cost
+%estimation aligned with the one used for verification; measured cycles calibrate the formula.
+%
+%A library kernel is written once as scalar loops over affine array accesses. The vectoriser turns the innermost
+%loop into one DSD builtin when the statement has a builtin shape and interval arithmetic on the index differences
+%proves its iterations independent. Emission has two forms, the A/B of the \code{H} switch. \term{Hoisted}
+%emission builds each descriptor once at the loop level where its offset is known and advances it per iteration.
+%\term{Materialised} emission builds a fresh descriptor per operand per statement. The hardware holds a fixed
+%small pool of descriptor registers, so hoisted emission assigns the loop-independent operands to a few pooled
+%slots right before the statement, and the operands of one loop that differ by a constant offset share a
+%\term{family}, one descriptor whose members add their offset at the use. When the accesses permit it, a
+%rectangular loop nest becomes a single vector sweep with one-dimensional descriptors. For $r$ rows, width $c$
+%and row stride $s$, the sweep spans $(r-1)s+c$ elements. It covers exactly the tile when $s=c$; inside a halo
+%frame it also touches cells between consecutive interior rows. The kernel permits this form only when those
+%extra accesses are safe and the overwritten halo cells are replaced before they are read. This trades extra
+%element work for simpler descriptors. The batch5 kernels with several four-dimensional descriptors exceeded
+%the machine compiler's register limit, motivating the one-dimensional form. Descriptor allocation depends on
+%the compiler toolchain, so compilation on the target remains the feasibility check.
+%
+%A statement kernel is generated from the statement, the driver format and the dense operand. The \term{driver}
+%is the first sparse operand, and its \term{driver format} says how the tile is packed and how its nonzeros are
+%walked. The loop walks the driver's nonzeros and binds its row, its column and its value, and every other
+%operand is addressed by the bound indices. The body is one vector multiply-add over the row length when the
+%free dense index lies in the output, a scalar dot loop when that index is reduced, and a scalar multiply-add
+%otherwise. For the running example with the COO driver format, the kernel is twelve lines of CSL with one
+%\code{@fmacs} of length $N$ per stored nonzero, and its cost formula gives the 58 cycles per nonzero of
+%Section~\ref{sec:cost}.
+%
+%A storage-format \term{plugin} implements four methods: tile packing, CSL header decoding, CSL nonzero
+%traversal, and the corresponding Python traversal. The statement generator uses this interface to build kernels
+%for supported statements. An LLM can therefore propose a new format through one plugin file. A harness checks
+%the packing round trip, executes the generated package and runs CSL lint before comparing its estimated cost
+%with the built-in formats. Hardware measurements determine whether the format improves performance.
+%
+%\subsection{Verification}
+%\label{sec:verify}
+%
+%Stage~\stg{7} verifies the pipeline at five levels: (1)~NumPy execution of the schedule, (2)~instruction-level
+%execution of the package, (3)~a DMA-timing mirror for role programs, (4)~CSL lint, and (5)~comparison of the device
+%output with the expected store on CS-3. The NumPy execution runs the block DAG on the blocks and
+%compares with a reference. The executor runs every PE's instruction list on the generated routes through
+%per-queue FIFOs. For the role carrier, the \term{mirror} emits a Python program from the same AST and
+%executes it with an asynchronous fabric driver. It detects accesses to a slot whose receive is still in flight.
+%The lint checks the CSL text against the facts learned on the hardware runs, among them the queue and colour
+%budgets. The run on CS-3 compares the final store with the expected store of the schedule. For the running example,
+%the NumPy execution matches LAPACK to $4.8\times10^{-7}$, the executor reproduces the expected store to the same
+%error, and the lint accepts the package. The mirror models
+%the fabric above the hardware's landing layer, and the misplacement of received words that
+%Section~\ref{sec:eval} reports lies below that layer, so silicon found it and the mirror passed.
+%
+%Section~\ref{sec:eval} compares the generated programs with hand-written implementations, evaluates carrier
+%and lowering choices, and tests the cost model against hardware measurements.
