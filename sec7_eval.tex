@@ -37,7 +37,9 @@ stencils and the applications start from generated initial fields. All values ar
 Table~\ref{tab:results} marks the f16 workloads. These inputs cover uniform, power-law and structured nonzero
 distributions. Most configurations run on an $8{\times}8$ PE grid, the grid that the color scheme of the role
 carrier covers (\wq{Section~\ref{sec:discussion}}). The SpMV, GEMV and GEMM rows add $4{\times}4$, $16{\times}16$ and
-$256{\times}256$ grids.
+% [2026-12-06] Applications run on all 100x100 PEs (batch22, batch24).
+%OLD $256{\times}256$ grids.
+$256{\times}256$ grids, and the applications run on all $100{\times}100$ PEs of the CS-3.
 
 % [Tse-Ting, 2026-12-04] Previous baseline description retained for reference.
 % \paragraph{b) Baselines.}
@@ -62,9 +64,11 @@ of its workload on the WSE.
 %OLD 1--4\% of the hardware.
 The released Tungsten code runs on the simulator of the
 Cerebras Labs SDK. We run the generated applications on the CS-3 and Tungsten on its simulator, both on all
-$100{\times}100$ PEs, and compare the cycles of one time step. The cycles of a step are the difference between
-a run of $2T$ steps and a run of $T$ steps, divided by $T$, at the slowest PE. This difference removes the
-loading and the drain of a run.
+% [2026-12-06] Per-step formula moved to the Performance metric.
+%OLD $100{\times}100$ PEs, and compare the cycles of one time step. The cycles of a step are the difference between
+%OLD a run of $2T$ steps and a run of $T$ steps, divided by $T$, at the slowest PE. This difference removes the
+%OLD loading and the drain of a run.
+$100{\times}100$ PEs, and compare the cycles of one time step.
 
 For Cholesky, LU, GEMV, SpMV and SpMM, \sys emits the four best distinct designs under the cost model, runs all
 % [2026-12-06] Table markers reduced to the own-timers mark.
@@ -146,10 +150,16 @@ We use three metrics.
 \begin{itemize}
   \item \textbf{Performance.} (1)~Cycles: every PE counts the cycles from the entry of its kernel to its last
   operation. The cycle
-  count of a run is the largest count over all PEs, and we report the median of three runs. The single-run window
-  covers one execution, and the steady-state window is the time per iteration after warm-up. We compare in the
-  single-run window, and Table~\ref{tab:results} marks the baselines that use their own timers.
-  (2)~Speedup: the baseline cycles over our cycles. 
+% [2026-12-06] Per-step formula for the applications and the run counts; the own-timers mark is stated once, in a).
+%OLD   count of a run is the largest count over all PEs, and we report the median of three runs. The single-run window
+%OLD   covers one execution, and the steady-state window is the time per iteration after warm-up. We compare in the
+%OLD   single-run window, and Table~\ref{tab:results} marks the baselines that use their own timers.
+  count of a run is the largest count over all PEs, and every configuration reports the median of three runs. The
+  single-run window covers one execution, and the steady-state window is the time per iteration after warm-up. We
+  compare the kernels in the single-run window. For an application, the cycles of one step are
+  $(c_{2T}-c_{T})/T$, where $c_{T}$ and $c_{2T}$ are the cycles of runs of $T$ and $2T$ steps at the slowest PE.
+  This difference removes the loading and the drain of a run.
+  (2)~Speedup: the baseline cycles over our cycles.
 
   \item \textbf{Generation cost.} We report the wall time of the search, of the code generation and of the checks, and the
   size of the generated code in lines of CSL.
@@ -457,9 +467,11 @@ speedup over all 26 is 1.30$\times$. In the 22 configurations with a common timi
 Three mechanisms produce these gains. (1)~The search fits the partition to the data. HLRS holds one
 row strip per PE, so its heaviest strip sets its time. On dwt\_512 its PEs take from 156 to 21,915 cycles, and the
 searched design, a nonzero-balanced cut after a reordering, takes 3,700 (5.92$\times$); on R-MAT the factor is
-4.30. The cut matters inside one kernel as well. In one batch of packages on plaw12, the uniform cut takes 11,555
-cycles, the nonzero-balanced cut 9,087 and the cut after the reordering 7,238. The design of
-Table~\ref{tab:results} comes from the current generator with the searched tree and takes 6,978. (2)~The compiler
+% [2026-12-06] plaw12 passage on an earlier batch removed.
+%OLD 4.30. The cut matters inside one kernel as well. In one batch of packages on plaw12, the uniform cut takes 11,555
+%OLD cycles, the nonzero-balanced cut 9,087 and the cut after the reordering 7,238. The design of
+%OLD Table~\ref{tab:results} comes from the current generator with the searched tree and takes 6,978. (2)~The compiler
+4.30. (2)~The compiler
 communicates whole blocks and keeps the code size constant. The official Cholesky sends one message per rank-one
 step, so its message count grows with $n$. The generated schedule works on $8{\times}8$ blocks and sends one panel
 per level. The role carrier links it at $n{=}256$, where Cholesky reaches 1.19$\times$ and LU 1.56$\times$. (3)~The lowering fuses the
@@ -726,7 +738,9 @@ In short, the closure contains faster designs than the enumeration, and the extr
 
 This section asks two questions of the cost model: how far its cycle count is from the measured one, and how
 high it ranks the candidate that runs fastest. For the kernels the model is within 10\% of the measured cycles
-in 11 of 17 settings, and its first candidate is the fastest in 7 of 10 configurations; for the stencil
+% [2026-12-06] Ranking count from the top-four measurements (batch13, batch19).
+%OLD in 11 of 17 settings, and its first candidate is the fastest in 7 of 10 configurations; for the stencil
+in 11 of 17 settings, and its first candidate is the fastest in 5 of 10 configurations; for the stencil
 % [2026-12-06] Application range from the 100x100 per-step points.
 %OLD applications it predicts 1.2 to 2.2$\times$ the measured cycles. The search therefore trusts the model to narrow the
 applications it predicts 1.2 to 2.6$\times$ the measured cycles. The search therefore trusts the model to narrow the
@@ -760,11 +774,16 @@ above the model in the fit, and LU at $n{=}128$ 6\%.
 
 \textbf{Rank of the fastest candidate.}
 The search uses the model to rank, so the measure that matters is the rank the model gives to the candidate with
+% [2026-12-06] Count of the ten top-four configurations: west0497 and the four SpMM configurations are the five misses.
+%OLD the fewest measured cycles. In the ten configurations where all four candidates ran, that candidate is the
+%OLD model's first, or ties with it, in seven. In the three others it is the model's third or fourth: the model's
+%OLD first runs 21\% slower on west0497, 11\% slower on the SpMM on plaw12 with $N{=}8$ and 16\% slower on the SpMM
+%OLD on d05 with $N{=}8$. In the two $N{=}32$ SpMM configurations the model's first is again slower than a later
+%OLD candidate, by 14 and 2\%. All these misses
 the fewest measured cycles. In the ten configurations where all four candidates ran, that candidate is the
-model's first, or ties with it, in seven. In the three others it is the model's third or fourth: the model's
-first runs 21\% slower on west0497, 11\% slower on the SpMM on plaw12 with $N{=}8$ and 16\% slower on the SpMM
-on d05 with $N{=}8$. In the two $N{=}32$ SpMM configurations the model's first is again slower than a later
-candidate, by 14 and 2\%. All these misses come from the pipelining depth, the third cause above. The search
+model's first, or ties with it, in five. In the other five it is the model's third or fourth: the model's
+first runs 21\% slower on west0497, 16 and 14\% slower on the SpMM on d05 with $N{=}8$ and $N{=}32$, and 11 and
+2\% slower on the SpMM on plaw12 with $N{=}8$ and $N{=}32$. All these misses come from the pipelining depth, the third cause above. The search
 therefore measures the four best distinct designs and reports the fastest (Section~\ref{sec:eval-setup}), which
 recovers every miss in Table~\ref{tab:results}. The SDK simulator ranks the same candidates in the silicon order,
 so it can stand in for the hardware in this last step.
@@ -785,18 +804,30 @@ takes 1.14 to 1.15$\times$ the cycles of the unrolled carrier at $n{=}64$ and $n
 the carrier that links at $n{=}256$.
 
 \textbf{\wq{Compilation time and code size.}}
-The input of every workload is one statement with its grid and sizes. We time the generator on one core of a
-2.1\,GHz Xeon. For a sparse configuration the search takes 13 to 26 seconds, and the generation and the checks of
-a package take under one second. The package holds 11,800 to 13,300 lines of CSL, up to one program per PE. For Cholesky
-and LU at $n{=}64$ and $n{=}128$, search and generation take 9 to 27 seconds together, and the unrolled programs
-hold 4,900 to 30,600 lines. The role program of Cholesky holds 1,585 lines for both block sizes at $n{=}128$. The
+% [2026-12-06] Code size as input lines against hand-written code; 100x100 generation time in one sentence; closing sentence.
+%OLD The input of every workload is one statement with its grid and sizes. We time the generator on one core of a
+%OLD 2.1\,GHz Xeon. For a sparse configuration the search takes 13 to 26 seconds, and the generation and the checks of
+%OLD a package take under one second. The package holds 11,800 to 13,300 lines of CSL, up to one program per PE. For Cholesky
+%OLD and LU at $n{=}64$ and $n{=}128$, search and generation take 9 to 27 seconds together, and the unrolled programs
+%OLD hold 4,900 to 30,600 lines. The role program of Cholesky holds 1,585 lines for both block sizes at $n{=}128$. The
 % [2026-12-06] Generation times hold for the small grids.
 %OLD 3D Jacobi and the applications take 1 to 12 seconds and hold 4,600 to 8,700 lines.
 % [2026-12-06] Generation time of the 100x100 application packages (batch22).
 %OLD 3D Jacobi and the applications on grids up to $8{\times}8$ take 1 to 12 seconds and hold 4,600 to 8,700 lines.
-3D Jacobi and the applications on grids up to $8{\times}8$ take 1 to 12 seconds and hold 4,600 to 8,700 lines.
-On all $100{\times}100$ PEs the generation of one application package takes 2.5 to 3.8 hours on our build server.
-Most of this time goes to the schedule of the 10,000 PEs and to the reference solution of the check.
+%OLD 3D Jacobi and the applications on grids up to $8{\times}8$ take 1 to 12 seconds and hold 4,600 to 8,700 lines.
+%OLD On all $100{\times}100$ PEs the generation of one application package takes 2.5 to 3.8 hours on our build server.
+%OLD Most of this time goes to the schedule of the 10,000 PEs and to the reference solution of the check.
+The input of every workload is one statement with its grid and sizes. We time the generator on one core of a
+2.1\,GHz Xeon. For a sparse configuration the search takes 13 to 26 seconds, and the generation and the checks of
+a package take under one second. For Cholesky and LU at $n{=}64$ and $n{=}128$, search and generation take 9 to 27
+seconds together. The 3D Jacobi and the applications on grids up to $8{\times}8$ take 1 to 12 seconds. On all
+$100{\times}100$ PEs the generation of an application package takes 2.5 to 3.8 hours.
+The input of a kernel holds 4 to 9 lines and the input of an application 8 to 42 lines. The hand-written
+baselines hold 210 to 606 lines of CSL, and the Tungsten applications 179 to 243 lines, without blank and comment
+lines. From these inputs \sys generates packages of 1,585 to 30,600 lines of CSL.
+
+In short, a few lines of input replace hundreds of lines of hand-written code, and the timed kernel packages are
+ready in under half a minute.
 
 % [2026-12-06] Summary paragraph removed in the exemplar restyle (each subsection ends with its own takeaway):
 % \textbf{Summary.}
