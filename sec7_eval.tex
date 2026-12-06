@@ -55,10 +55,16 @@ The dependence column describes the shape of the block DAG.
 Every baseline is the strongest published implementation
 of its workload on the WSE.
 
+% [2026-12-06] Applications compared per time step on 100x100 PEs (batch22, batch24).
+%OLD The released Tungsten code runs on the simulator of the
+%OLD Cerebras Labs SDK, so the application comparison is simulator against simulator: ours on the SDK 2.10 simulator,
+%OLD Tungsten on its own. On the eight application configurations that run on both, the SDK 2.10 simulator is within
+%OLD 1--4\% of the hardware.
 The released Tungsten code runs on the simulator of the
-Cerebras Labs SDK, so the application comparison is simulator against simulator: ours on the SDK 2.10 simulator,
-Tungsten on its own. On the eight application configurations that run on both, the SDK 2.10 simulator is within
-1--4\% of the hardware.
+Cerebras Labs SDK. We run the generated applications on the CS-3 and Tungsten on its simulator, both on all
+$100{\times}100$ PEs, and compare the cycles of one time step. The cycles of a step are the difference between
+a run of $2T$ steps and a run of $T$ steps, divided by $T$, at the slowest PE. This difference removes the
+loading and the drain of a run.
 
 For Cholesky, LU, GEMV, SpMV and SpMM, \sys emits the four best distinct designs under the cost model, runs all
 four, and reports the fastest. A baseline runs in its published configuration. Table~\ref{tab:results} marks the
@@ -330,33 +336,53 @@ We use three metrics.
 
     \multicolumn{6}{@{}l}{\textit{Applications}} \\
 
-    \textbf{Heat}
-    & $4{\times}6$ & $t{=}2$, $T{=}30$
-    & 7,669 & 14,894 & 0.51 \\
-    & $8{\times}8$ & $t{=}4$, $T{=}30$
-    & 11,223 & 18,043 & 0.62 \\
-    & $8{\times}8$ & $t{=}8$, $T{=}30$
-    & 25,786 & 36,002 & 0.72 \\
+% [2026-12-06] Applications: cycles per time step on all 100x100 PEs (batch22, batch24; heat with the fold placement).
+%OLD    \textbf{Heat}
+%OLD    & $4{\times}6$ & $t{=}2$, $T{=}30$
+%OLD    & 7,669 & 14,894 & 0.51 \\
+%OLD    & $8{\times}8$ & $t{=}4$, $T{=}30$
+%OLD    & 11,223 & 18,043 & 0.62 \\
+%OLD    & $8{\times}8$ & $t{=}8$, $T{=}30$
+%OLD    & 25,786 & 36,002 & 0.72 \\
+%OLD    \addlinespace[2pt]
+%OLD    \textbf{Gray-Scott}
+%OLD    & $2{\times}2$ & $t{=}4$, $T{=}10$
+%OLD    & 15,761 & 19,410 & 0.81 \\
+%OLD    & $4{\times}4$ & $t{=}4$, $T{=}10$
+%OLD    & 16,013 & 20,290 & 0.79 \\
+%OLD    & $4{\times}4$ & $t{=}8$, $T{=}10$
+%OLD    & 41,699 & 50,970 & 0.82 \\
+%OLD    \addlinespace[2pt]
+%OLD    \textbf{SWE}
+%OLD    & $8{\times}8$ & $t{=}1$, $T{=}50$
+%OLD    & 24,467 & 30,061 & 0.81 \\
+%OLD    & $2{\times}2$ & $t{=}4$, $T{=}50$
+%OLD    & 131,192 & 73,285 & 1.79 \\
+%OLD    & $8{\times}8$ & $t{=}4$, $T{=}50$
+%OLD    & 131,192 & 87,210 & 1.50 \\
+    \textbf{Heat}\rlap{$^\ddagger$}
+    & $100{\times}100$ & $t{=}2$
+    & -- & 528.7 & -- \\
+    & $100{\times}100$ & $t{=}4$
+    & -- & 546.4 & -- \\
+    & $100{\times}100$ & $t{=}8$
+    & -- & 1,025.8 & -- \\
 
     \addlinespace[2pt]
 
     \textbf{Gray-Scott}
-    & $2{\times}2$ & $t{=}4$, $T{=}10$
-    & 15,761 & 19,410 & 0.81 \\
-    & $4{\times}4$ & $t{=}4$, $T{=}10$
-    & 16,013 & 20,290 & 0.79 \\
-    & $4{\times}4$ & $t{=}8$, $T{=}10$
-    & 41,699 & 50,970 & 0.82 \\
+    & $100{\times}100$ & $t{=}4$
+    & 1,191.0 & 1,581.9 & 0.75 \\
+    & $100{\times}100$ & $t{=}8$
+    & 3,020.5 & 3,310.3 & 0.91 \\
 
     \addlinespace[2pt]
 
     \textbf{SWE}
-    & $8{\times}8$ & $t{=}1$, $T{=}50$
-    & 24,467 & 30,061 & 0.81 \\
-    & $2{\times}2$ & $t{=}4$, $T{=}50$
-    & 131,192 & 73,285 & 1.79 \\
-    & $8{\times}8$ & $t{=}4$, $T{=}50$
-    & 131,192 & 87,210 & 1.50 \\
+    & $100{\times}100$ & $t{=}1$
+    & 489.0 & 628.0 & 0.78 \\
+    & $100{\times}100$ & $t{=}4$
+    & 2,623.5 & 1,774.0 & 1.48 \\
 
     \bottomrule
   \end{tabular*}
@@ -374,15 +400,22 @@ We use three metrics.
 
   \par\smallskip
 
+% [2026-12-06] Table note for the per-step application rows.
+%OLD  \textbf{Applications:}
+%OLD  simulator on both sides
+%OLD  (ours: SDK 2.10, kernel window;
+%OLD  Tungsten: Labs simulator, first to last
+%OLD  instruction of each compute PE).
   \textbf{Applications:}
-  simulator on both sides
-  (ours: SDK 2.10, kernel window;
-  Tungsten: Labs simulator, first to last
-  instruction of each compute PE).
+  cycles per time step on
+  $100{\times}100$ PEs
+  (ours: CS-3; Tungsten: Labs simulator).
 
   \par\smallskip
 
   \textbf{Notes.}
+  $^\ddagger$\,Fold placement; an iteration of Tungsten's heat
+  spans about three of our steps, so these rows show no baseline.
   $^\dagger$\,Baseline ported to the WSE-3 routing rules
   and the SDK 2.10 syntax, its arithmetic unchanged.
   $^*$\,CereSpMM's own timers: the largest per-PE sum
@@ -424,19 +457,38 @@ pipeline. The other 23 kernel rows come from the generic pipeline, and 21 of the
 Kernels and applications load the compiler in two different ways. A kernel runs one block DAG once: each PE
 receives a few large blocks, and every message carries much work. An application repeats a small step $T$ times:
 each PE updates $t^2$ cells and exchanges its halo with its four neighbors in every step, so each fixed cost of a
-step recurs $T$ times. The generated SWE is faster than Tungsten at $t{=}4$, by 1.79$\times$ on the $2{\times}2$
-grid and 1.50$\times$ on the $8{\times}8$ grid, and the other configurations run at 0.51 to 0.82$\times$ of
-Tungsten. Two compiler mechanisms set these numbers. First, the lowering merges the segment boundaries that wait on
-nothing and sends short messages as blocking moves, so a step runs as straight-line code; the step of SWE at
-$t{=}1$ falls from 1,516 to 601 cycles against 489 for Tungsten (per-step counts as defined in
-Section~\ref{sec:eval-setup}). Second, the tile kernel of a small tile runs as straight-line scalar code with
-constant offsets, which takes another 10\% off the step of heat at $t{=}2$. The remaining gap of heat is a fixed
-cost per step. On large tiles the generated heat pays 10.6 cycles per cell and step against 9.6 for Tungsten, and
-720 fixed cycles per step against 270, so Tungsten's step over ours rises from 0.51 at $t{=}2$ to 0.87 at
-$t{=}32$. Gray-Scott spends most of its step in the arithmetic of its two coupled fields: its step takes about 1.7
-times Tungsten's at every tile, and its totals reach 0.79 to 0.82 because Tungsten's window also holds a start-up
-of 4,200 to 11,700 cycles. In short, the generated code matches or beats Tungsten where a step carries enough work
-per cell, and the fixed cost of a step decides the small tiles.
+% [2026-12-06] Applications on 100x100 PEs and the fold placement (batch22, batch24).
+%OLD step recurs $T$ times. The generated SWE is faster than Tungsten at $t{=}4$, by 1.79$\times$ on the $2{\times}2$
+%OLD grid and 1.50$\times$ on the $8{\times}8$ grid, and the other configurations run at 0.51 to 0.82$\times$ of
+%OLD Tungsten. Two compiler mechanisms set these numbers. First, the lowering merges the segment boundaries that wait on
+%OLD nothing and sends short messages as blocking moves, so a step runs as straight-line code; the step of SWE at
+%OLD $t{=}1$ falls from 1,516 to 601 cycles against 489 for Tungsten (per-step counts as defined in
+%OLD Section~\ref{sec:eval-setup}). Second, the tile kernel of a small tile runs as straight-line scalar code with
+%OLD constant offsets, which takes another 10\% off the step of heat at $t{=}2$. The remaining gap of heat is a fixed
+%OLD cost per step. On large tiles the generated heat pays 10.6 cycles per cell and step against 9.6 for Tungsten, and
+%OLD 720 fixed cycles per step against 270, so Tungsten's step over ours rises from 0.51 at $t{=}2$ to 0.87 at
+%OLD $t{=}32$. Gray-Scott spends most of its step in the arithmetic of its two coupled fields: its step takes about 1.7
+%OLD times Tungsten's at every tile, and its totals reach 0.79 to 0.82 because Tungsten's window also holds a start-up
+%OLD of 4,200 to 11,700 cycles. In short, the generated code matches or beats Tungsten where a step carries enough work
+%OLD per cell, and the fixed cost of a step decides the small tiles.
+step recurs $T$ times. We therefore compare one time step on all $100{\times}100$ PEs of the CS-3. The generated
+SWE at $t{=}4$ takes 1,774 cycles per step against 2,624 for Tungsten (1.48$\times$). Gray-Scott at $t{=}8$
+reaches 0.91$\times$ of Tungsten, and the other two configurations reach 0.75 and 0.78$\times$. The advantage
+grows with the work of a step: from $t{=}1$ to $t{=}4$ the step of SWE grows 5.4$\times$ in Tungsten and
+2.8$\times$ in ours. Two compiler mechanisms set the cost of a step. First, the lowering merges the segment
+boundaries that wait on nothing and sends short messages as blocking moves, so a step runs as straight-line code.
+Second, the tile kernel of a small tile runs as straight-line scalar code with constant offsets. In short, the
+generated code beats Tungsten where a step carries enough work per cell.
+
+\textbf{Placement on the full wafer.}
+The heat equation has periodic boundaries, so the last row of the grid exchanges its halo with the first. In
+row order this exchange crosses the whole wafer, about 100 hops on $100{\times}100$ PEs. The generator places
+every periodic axis by a fold. It puts
+logical row $i$ on physical row $2i$ and logical row $n{-}1{-}i$ on physical row $2i{+}1$, so every exchange
+spans one or two hops. At $t{=}2$ the fold cuts the step of heat on $100{\times}100$ PEs from 906 to 529 cycles
+(41.6\%), within 0.7\% of the same code on a $4{\times}6$ grid. At $t{=}4$ and $t{=}8$ the folded step stays
+within 2.5\% of the $8{\times}8$ grid on the simulator, and Gray-Scott and SWE stay within 1.7 to 4.5\% of their
+small grids. The cost of a step is thus independent of the size of the wafer.
 
 % ---- Previous text of this subsection (before the kernels / applications rewrite), kept for reference ----
 % Table~\ref{tab:results} shows the performance comparision between our results and baseline of every configuration. 
@@ -629,16 +681,26 @@ In short, the closure contains faster designs than the enumeration, and the extr
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig/fig9_model.pdf}
-  \Description{Ratio of measured to model cycles against model cycles, kernels near 1, applications 0.46 to 0.82}
-  \caption{Measured over model cycles for each setting of Table~\ref{tab:results}; filled points are kernels on
-  CS-3, open points applications on the simulator.}
+% [2026-12-06] Fig. 9 application points: 100x100 CS-3, per time step.
+%OLD   \Description{Ratio of measured to model cycles against model cycles, kernels near 1, applications 0.46 to 0.82}
+  \Description{Ratio of measured to model cycles against model cycles, kernels near 1, applications 0.38 to 0.83}
+% [2026-12-06] Caption matches the per-step application rows of Table 4.
+%OLD   \caption{Measured over model cycles for each setting of Table~\ref{tab:results}; filled points are kernels on
+%OLD   CS-3, open points applications on the simulator.}
+% [2026-12-06] Fig. 9 application points: 100x100 CS-3, per time step.
+%OLD   \caption{Measured over model cycles for each kernel setting of Table~\ref{tab:results} (filled, CS-3) and
+%OLD   each application run on a small grid (open, simulator).}
+  \caption{Measured over model cycles for each setting of Table~\ref{tab:results} on the CS-3. Application
+  points are cycles per time step.}
   \label{fig:model}
 \end{figure}
 
 This section asks two questions of the cost model: how far its cycle count is from the measured one, and how
 high it ranks the candidate that runs fastest. For the kernels the model is within 10\% of the measured cycles
 in 11 of 17 settings, and its first candidate is the fastest in 7 of 10 configurations; for the stencil
-applications it predicts 1.2 to 2.2$\times$ the measured cycles. The search therefore trusts the model to narrow the
+% [2026-12-06] Application range from the 100x100 per-step points.
+%OLD applications it predicts 1.2 to 2.2$\times$ the measured cycles. The search therefore trusts the model to narrow the
+applications it predicts 1.2 to 2.6$\times$ the measured cycles. The search therefore trusts the model to narrow the
 candidates and measures the last four.
 
 \textbf{Gap per setting.}
@@ -646,13 +708,22 @@ Figure~\ref{fig:model} divides the measured cycles of each reported design by th
 One model with one set of constants, fit jointly on 30 CS-3 points, prices every kernel. On the 17 kernel
 settings the ratio runs from 0.69 to 1.06, with a root mean square log error of 0.147. The four dense settings are
 designs of the fit set, measured in separate runs, and their error is 0.042. The 13 GEMV, SpMV and SpMM settings
-lie outside the fit set, and their error is 0.166. On the nine application
-settings it runs from 0.46 to 0.82, with the time steps priced over all $T$ repetitions. The figure covers the settings that the model prices. The role builds of Cholesky and LU at $n{=}256$, the GEMM
+% [2026-12-06] Fig. 9 application points are the small-grid runs (batch21).
+%OLD lie outside the fit set, and their error is 0.166. On the nine application
+%OLD settings it runs from 0.46 to 0.82, with the time steps priced over all $T$ repetitions. The figure covers the settings that the model prices. The role builds of Cholesky and LU at $n{=}256$, the GEMM
+lie outside the fit set, and their error is 0.166. On the seven application
+% [2026-12-06] Application gap per step on 100x100 PEs (batch22, batch24).
+%OLD runs on small grids it runs from 0.46 to 0.82, with the time steps priced over all $T$ repetitions. The figure covers the settings that the model prices. The role builds of Cholesky and LU at $n{=}256$, the GEMM
+settings it runs from 0.38 to 0.83, with a root mean square log error of 0.64. These points are cycles per time
+step on all $100{\times}100$ PEs, and the model prices one steady-state step, which is the same on every grid size. The figure covers the settings that the model prices. The role builds of Cholesky and LU at $n{=}256$, the GEMM
 emitter, the 3D Jacobi column emitter and SpMV on $16{\times}16$ lie outside this set. Four causes explain the gaps, in decreasing size. First, the tile kernels of the applications are priced with constants fitted on the dense kernels: a flat sweep
 with a constant coefficient takes the rate of a dense row operation whose scalar comes from memory, and a scalar
-statement of a small tile takes the scalar cost of a dense tile, so the model prices these kernels up to twice
-the measured cycles. Fitting the ten application points together with the 30 kernel points gives a root mean
-square log error of 0.157 on the applications and 0.118 overall. Second, the GEMV builds run the synchronous carrier, while the GEMV fit points ran the chain
+% [2026-12-06] Application range from the 100x100 per-step points; the joint fit used the small-grid runs.
+%OLD statement of a small tile takes the scalar cost of a dense tile, so the model prices these kernels up to twice
+%OLD the measured cycles. Fitting the ten application points together with the 30 kernel points gives a root mean
+%OLD square log error of 0.157 on the applications and 0.118 overall. Second, the GEMV builds run the synchronous carrier, while the GEMV fit points ran the chain
+statement of a small tile takes the scalar cost of a dense tile, so the model prices these kernels up to 2.6 times
+the measured cycles. Second, the GEMV builds run the synchronous carrier, while the GEMV fit points ran the chain
 carrier, so for two of the three settings the model predicts 31 to 36\% more cycles than the run takes. Third, the model prices a deeper
 pipelining of the dense operand as cheaper than silicon runs it, so the shallow designs run below their
 prediction: the four SpMM designs by 3 to 31\%, and west0497 by 10\%. Fourth, placement: the mirror-band layout runs 13 to 14\%
@@ -670,7 +741,9 @@ recovers every miss in Table~\ref{tab:results}. The SDK simulator ranks the same
 so it can stand in for the hardware in this last step.
 
 In short, the cost model ranks kernel designs well enough that measuring four candidates finds the fastest,
-and it prices the tile kernels of the stencil applications up to twice their measured cycles.
+% [2026-12-06] Application range from the 100x100 per-step points.
+%OLD and it prices the tile kernels of the stencil applications up to twice their measured cycles.
+and it prices the tile kernels of the stencil applications up to 2.6 times their measured cycles.
 
 \subsection{\wq{Lowering choices and generation cost}}
 \label{sec:eval-lowering}
@@ -688,7 +761,13 @@ The input of every workload is one statement with its grid and sizes. We time th
 a package take under one second. The package holds 11,800 to 13,300 lines of CSL, up to one program per PE. For Cholesky
 and LU at $n{=}64$ and $n{=}128$, search and generation take 9 to 27 seconds together, and the unrolled programs
 hold 4,900 to 30,600 lines. The role program of Cholesky holds 1,585 lines for both block sizes at $n{=}128$. The
-3D Jacobi and the applications take 1 to 12 seconds and hold 4,600 to 8,700 lines.
+% [2026-12-06] Generation times hold for the small grids.
+%OLD 3D Jacobi and the applications take 1 to 12 seconds and hold 4,600 to 8,700 lines.
+% [2026-12-06] Generation time of the 100x100 application packages (batch22).
+%OLD 3D Jacobi and the applications on grids up to $8{\times}8$ take 1 to 12 seconds and hold 4,600 to 8,700 lines.
+3D Jacobi and the applications on grids up to $8{\times}8$ take 1 to 12 seconds and hold 4,600 to 8,700 lines.
+On all $100{\times}100$ PEs the generation of one application package takes 2.5 to 3.8 hours on our build server.
+Most of this time goes to the schedule of the 10,000 PEs and to the reference solution of the check.
 
 % [2026-12-06] Summary paragraph removed in the exemplar restyle (each subsection ends with its own takeaway):
 % \textbf{Summary.}

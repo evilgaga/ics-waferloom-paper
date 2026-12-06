@@ -17,10 +17,10 @@ role carrier is needed.
 Three parts of the design are unfinished. (1)~The scale of the role carrier is set by the memory of a PE,
 as every block stays resident at its home. On the $8{\times}8$ grid the unrolled carrier runs out of memory
 at Cholesky $n{=}256$ ($n$ is the matrix order), the role carrier takes over there, and the resident blocks
-bound its size in turn. (2)~The role program on a $16{\times}16$ grid needs a different colour scheme. The
-scheme of this paper gives every source position on a line its own colour, and the colour budget of the
-router holds that on the $8{\times}8$ grid. A scheme with one colour per direction and parity, with the
-receiver choosing the colour by the relative position of the source, is designed and stays unbuilt. (3)~Host streaming of an operand that
+bound its size in turn. (2)~The role program on a $16{\times}16$ grid needs a different color scheme. The
+scheme of this paper gives every source position on a line its own color, and the color budget of the
+router holds that on the $8{\times}8$ grid. A scheme with one color per direction and parity, with the
+receiver choosing the color by the relative position of the source, is designed and stays unbuilt. (3)~Host streaming of an operand that
 exceeds the memory of the grid lies outside the search space, and every program of this paper holds its
 inputs resident on the PEs.
 
