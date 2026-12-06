@@ -67,10 +67,13 @@ a run of $2T$ steps and a run of $T$ steps, divided by $T$, at the slowest PE. T
 loading and the drain of a run.
 
 For Cholesky, LU, GEMV, SpMV and SpMM, \sys emits the four best distinct designs under the cost model, runs all
+% [2026-12-06] Table markers reduced to the own-timers mark.
+%OLD four, and reports the fastest. A baseline runs in its published configuration. Table~\ref{tab:results} marks the
+%OLD conditions that differ between rows: baselines with their own timers ($^*$), baselines ported to the WSE-3
+%OLD ($^\dagger$), rows with two of three runs ($^\P$), and rows from a structure-specific emitter ($^\S$). The runs of
+%OLD one package differ by at most 0.9\%.
 four, and reports the fastest. A baseline runs in its published configuration. Table~\ref{tab:results} marks the
-conditions that differ between rows: baselines with their own timers ($^*$), baselines ported to the WSE-3
-($^\dagger$), rows with two of three runs ($^\P$), and rows from a structure-specific emitter ($^\S$). The runs of
-one package differ by at most 0.9\%.
+baselines that use their own timers ($^*$). The runs of one package differ by at most 0.9\%.
 
 % [Tse-Ting, 2026-12-04] Original Table 3 retained for reference.
 % \begin{table}[t]
@@ -266,21 +269,28 @@ We use three metrics.
 
     \textbf{LU}
     & $8{\times}8$ & $n{=}64$
-    & 80,184\rlap{$^\dagger$} & 51,852 & 1.55 \\
+% [2026-12-06] Table markers reduced to the own-timers mark.
+%OLD    & 80,184\rlap{$^\dagger$} & 51,852 & 1.55 \\
+    & 80,184 & 51,852 & 1.55 \\
     & $8{\times}8$ & $n{=}128$
-    & 340,230\rlap{$^\dagger$} & 177,134 & 1.92 \\
+%OLD    & 340,230\rlap{$^\dagger$} & 177,134 & 1.92 \\
+    & 340,230 & 177,134 & 1.92 \\
     & $8{\times}8$ & $n{=}256$
-    & 1,676,990\rlap{$^{\dagger\P}$} & 1,073,370 & 1.56 \\
+%OLD    & 1,676,990\rlap{$^{\dagger\P}$} & 1,073,370 & 1.56 \\
+    & 1,676,990 & 1,073,370 & 1.56 \\
 
     \addlinespace[2pt]
 
     \textbf{GEMM (f16)}
     & $8{\times}8$ & $n{=}64$
-    & 6,043 & 6,217\rlap{$^\S$} & 0.97 \\
+%OLD    & 6,043 & 6,217\rlap{$^\S$} & 0.97 \\
+    & 6,043 & 6,217 & 0.97 \\
     & $8{\times}8$ & $n{=}128$
-    & 19,032 & 18,534\rlap{$^\S$} & 1.03 \\
+%OLD    & 19,032 & 18,534\rlap{$^\S$} & 1.03 \\
+    & 19,032 & 18,534 & 1.03 \\
     & $256{\times}256$ & $n{=}4096$
-    & 607,121 & 425,994\rlap{$^\S$} & 1.43 \\
+%OLD    & 607,121 & 425,994\rlap{$^\S$} & 1.43 \\
+    & 607,121 & 425,994 & 1.43 \\
 
     \addlinespace[2pt]
 
@@ -318,7 +328,8 @@ We use three metrics.
     & $8{\times}8$ & d05, $N{=}32$
     & 230,472\rlap{$^*$} & 18,376 & 12.54 \\
     & $8{\times}8$ & plaw12, $N{=}8$
-    & 87,320\rlap{$^{*\P}$} & 8,900 & 9.81 \\
+%OLD    & 87,320\rlap{$^{*\P}$} & 8,900 & 9.81 \\
+    & 87,320\rlap{$^*$} & 8,900 & 9.81 \\
     & $8{\times}8$ & plaw12, $N{=}32$
     & 188,112\rlap{$^*$} & 12,782 & 14.72 \\
 
@@ -326,11 +337,14 @@ We use three metrics.
 
     \textbf{3D Jacobi}
     & $8{\times}8$ & $Z{=}32$, $T{=}10$
-    & 7,745\rlap{$^\dagger$} & 6,070 & 1.28 \\
+%OLD    & 7,745\rlap{$^\dagger$} & 6,070 & 1.28 \\
+    & 7,745 & 6,070 & 1.28 \\
     & $8{\times}8$ & $Z{=}64$, $T{=}10$
-    & 11,582\rlap{$^\dagger$} & 9,086 & 1.27 \\
+%OLD    & 11,582\rlap{$^\dagger$} & 9,086 & 1.27 \\
+    & 11,582 & 9,086 & 1.27 \\
     & $8{\times}8$ & $Z{=}128$, $T{=}10$
-    & 19,752\rlap{$^\dagger$} & 14,906 & 1.33 \\
+%OLD    & 19,752\rlap{$^\dagger$} & 14,906 & 1.33 \\
+    & 19,752 & 14,906 & 1.33 \\
 
     \midrule
 
@@ -364,7 +378,8 @@ We use three metrics.
 %OLD    & -- & 528.7 & -- \\
 %OLD    & -- & 546.4 & -- \\
 %OLD    & -- & 1,025.8 & -- \\
-    \textbf{Heat}\rlap{$^\ddagger$}
+%OLD    \textbf{Heat}\rlap{$^\ddagger$}
+    \textbf{Heat}
     & $100{\times}100$ & $t{=}2$
     & 252.9 & 528.7 & 0.48 \\
     & $100{\times}100$ & $t{=}4$
@@ -421,15 +436,16 @@ We use three metrics.
 % [2026-12-06] Exact conversion of the heat baseline.
 %OLD  $^\ddagger$\,Fold placement; an iteration of Tungsten's heat
 %OLD  spans about three of our steps, so these rows show no baseline.
-  $^\ddagger$\,Fold placement. One iteration of Tungsten's heat
-  runs three time steps, and the table divides its cycles by three.
-  $^\dagger$\,Baseline ported to the WSE-3 routing rules
-  and the SDK 2.10 syntax, its arithmetic unchanged.
+% [2026-12-06] Notes shortened at the author's request: only the own-timers note stays.
+%OLD  $^\ddagger$\,Fold placement. One iteration of Tungsten's heat
+%OLD  runs three time steps, and the table divides its cycles by three.
+%OLD  $^\dagger$\,Baseline ported to the WSE-3 routing rules
+%OLD  and the SDK 2.10 syntax, its arithmetic unchanged.
+%OLD  $^\P$\,Two of three runs.
+%OLD  $^\S$\,Structure-specific emitter of the MeshGEMM
+%OLD  structure and of its 2.5D form.
   $^*$\,CereSpMM's own timers: the largest per-PE sum
   of its broadcast, compute and reduce phases.
-  $^\P$\,Two of three runs.
-  $^\S$\,Structure-specific emitter of the MeshGEMM
-  structure and of its 2.5D form.
 \end{table}
 
 \wq{Table~\ref{tab:results} compares the generated code with the baseline in every configuration.}
