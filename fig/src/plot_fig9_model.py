@@ -1,4 +1,4 @@
-"""Fig. 9: measured cycles against model cycles for every Table 4 setting the model prices.
+"""Fig. 9: measured cycles against model cycles for every Table 4 kernel setting the model prices.
 Model = the cost_dag.predict value of the reported design (topk.json of batch13/19, SpMM from batch19; Cholesky n=128 from
 experiments/fit_unified.json; apps: cycles per time step on 100x100 PEs, model = steady-state body of cost_dag.predict
 (predict(unroll 2) - predict(unroll 1)) / 2, which is the same on every grid from 8x8 to 40x40; measured = batch22/batch24 CS-3,
@@ -41,33 +41,55 @@ A = [
  ("SWE", "t=1", 1653.1, 628.0), ("SWE", "t=4", 2566.1, 1774.0),
 ]
 
-fig, ax = plt.subplots(figsize=(3.5, 2.5))
-lo, hi = 150, 4e5
+# # 2026-12-07: previous scatter against model cycles, kept for reference:
+# fig, ax = plt.subplots(figsize=(3.5, 2.6))
+# lo, hi = 150, 3e6
+# ax.axhspan(1 / 1.1, 1.1, color="#e9e9e9", lw=0, zorder=0)
+# ax.axhline(1, color="#555555", lw=0.7, zorder=1)
+# style = {"Cholesky": ("o", "#0072B2"), "LU": ("s", "#009E73"), "GEMV": ("^", "#E69F00"),
+#          "SpMV": ("D", "#CC79A7"), "SpMM": ("v", "#56B4E9")}
+# for g, (mk, c) in style.items():
+#     pts = [(m, x / m) for gg, s_, m, x in K if gg == g]
+#     ax.scatter([p[0] for p in pts], [p[1] for p in pts], marker=mk, s=20, color=c, edgecolor="white",
+#                linewidth=0.4, zorder=3, label=g)
+# # 2026-12-07: the paper reports kernels only; the application points A are kept above but not plotted.
+# # amk = {"Heat": "o", "Gray-Scott": "s", "SWE": "^"}
+# # for g, mk in amk.items():
+# #     pts = [(m, x / m) for gg, s_, m, x in A if gg == g]
+# #     ax.scatter([p[0] for p in pts], [p[1] for p in pts], marker=mk, s=20, facecolor="white",
+# #                edgecolor="#B03A2E", linewidth=0.9, zorder=3, label=g)
+# ax.set_xscale("log"); ax.set_yscale("log")
+# ax.set_xlim(lo, hi); ax.set_ylim(0.6, 1.4)
+# yt = [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4]
+# ax.set_yticks(yt); ax.set_yticklabels([f"{v:g}" for v in yt])
+# ax.minorticks_off()
+# ax.set_xlabel("Model cycles"); ax.set_ylabel("Measured / model")
+# ax.text(1.5e6, 1.11, "\u00b110%", fontsize=6.5, color="#777777", va="bottom", ha="center")
+# h, l = ax.get_legend_handles_labels()
+# from matplotlib.lines import Line2D
+# blank = Line2D([], [], linestyle="none", marker="none")
+# leg = ax.legend([blank] + h[:5], ["Kernels (CS-3)"] + l[:5],
+#                 loc="lower right", bbox_to_anchor=(1.0, 0.04), fontsize=6.5, frameon=False, handletextpad=0.1,
+#                 labelspacing=0.12, borderaxespad=0.05, handlelength=1.2)
+# # Group titles flush with the marker column: shift left by handlelength + handletextpad (in font sizes).
+# # set_position takes renderer pixels, so the shift is converted at the dpi of each output file.
+# def flush_titles(dpi):
+#     for t in (leg.get_texts()[0],):
+#         t.set_position((-(1.2 + 0.1) * 6.5 * dpi / 72, 0))
+# flush_titles(72); fig.savefig("fig9_model.svg"); fig.savefig("fig9_model.pdf")
+# flush_titles(rcParams["savefig.dpi"]); fig.savefig("fig9_model.png")
+# 2026-12-07: strip plot grouped by kernel class (the x axis is the kernel class, not model cycles).
+fig, ax = plt.subplots(figsize=(3.5, 1.9))
 ax.axhspan(1 / 1.1, 1.1, color="#e9e9e9", lw=0, zorder=0)
 ax.axhline(1, color="#555555", lw=0.7, zorder=1)
 style = {"Cholesky": ("o", "#0072B2"), "LU": ("s", "#009E73"), "GEMV": ("^", "#E69F00"),
          "SpMV": ("D", "#CC79A7"), "SpMM": ("v", "#56B4E9")}
-for g, (mk, c) in style.items():
-    pts = [(m, x / m) for gg, s_, m, x in K if gg == g]
-    ax.scatter([p[0] for p in pts], [p[1] for p in pts], marker=mk, s=20, color=c, edgecolor="white",
-               linewidth=0.4, zorder=3, label=g)
-amk = {"Heat": "o", "Gray-Scott": "s", "SWE": "^"}
-for g, mk in amk.items():
-    pts = [(m, x / m) for gg, s_, m, x in A if gg == g]
-    ax.scatter([p[0] for p in pts], [p[1] for p in pts], marker=mk, s=20, facecolor="white",
-               edgecolor="#B03A2E", linewidth=0.9, zorder=3, label=g)
-ax.set_xscale("log"); ax.set_yscale("log")
-ax.set_xlim(lo, hi); ax.set_ylim(0.33, 1.6)
-ax.set_yticks([0.35, 0.5, 0.7, 1, 1.4]); ax.set_yticklabels(["0.35", "0.5", "0.7", "1", "1.4"])
-ax.minorticks_off()
-ax.set_xlabel("Model cycles"); ax.set_ylabel("Measured / model")
-ax.text(2.2e5, 1.11, "\u00b110%", fontsize=6.5, color="#777777", va="bottom", ha="center")
-h, l = ax.get_legend_handles_labels()
-l1 = ax.legend(h[:5], l[:5], title="Kernels (CS-3)", loc="upper left", bbox_to_anchor=(1.02, 1.0), fontsize=6.5, title_fontsize=6.5,
-               frameon=False, handletextpad=0.1, labelspacing=0.2, borderaxespad=0.1)
-l1._legend_box.align = "left"
-ax.add_artist(l1)
-l2 = ax.legend(h[5:], l[5:], title="Applications (CS-3)", loc="upper left", fontsize=6.5, title_fontsize=6.5,
-               frameon=False, handletextpad=0.1, labelspacing=0.2, borderaxespad=0.1, bbox_to_anchor=(1.02, 0.42))
-l2._legend_box.align = "left"
+for i, (g, (mk, c)) in enumerate(style.items()):
+    v = [x / m for gg, s_, m, x in K if gg == g]
+    j = np.linspace(-0.15, 0.15, len(v)) if len(v) > 1 else np.zeros(1)
+    ax.scatter(i + j, v, marker=mk, s=22, color=c, edgecolor="white", linewidth=0.4, zorder=3)
+ax.set_xticks(range(len(style))); ax.set_xticklabels(list(style)); ax.tick_params(axis="x", length=0)
+ax.set_xlim(-0.5, len(style) - 0.5)
+ax.set_ylim(0.62, 1.12); ax.set_ylabel("Measured / model")
+ax.text(len(style) - 0.55, 1.1, "\u00b110%", fontsize=6.5, color="#777777", va="bottom", ha="right")
 fig.savefig("fig9_model.svg"); fig.savefig("fig9_model.pdf"); fig.savefig("fig9_model.png")
