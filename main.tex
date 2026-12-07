@@ -82,6 +82,8 @@
 \setcopyright{none}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 
+% [2026-12-07] PDF bookmarks: use the bare text of the colour wrappers and the system name (hyperref warnings).
+\AtBeginDocument{\pdfstringdefDisableCommands{\def\wq#1{#1}\def\lcq#1{#1}\def\sdi#1{#1}\def\sys{\sysname\space}}}
 \begin{document}
 
 \title{\sysname{}: Hardware-Aware Search and Compilation of Static Block Dataflow for the Cerebras CS-3}
