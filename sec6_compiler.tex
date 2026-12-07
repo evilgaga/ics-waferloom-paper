@@ -21,9 +21,10 @@
 The selected member states which blocks move between which PEs. The fabric needs more. Every message needs a route
 and a color, every receive an input queue, and every PE a program that fits in its 48\,KB next to its blocks. The
 key idea of the generator is that each of these decisions follows mechanically from the homes and the schedule, so
-the member is its whole input. Stage~\stg{4} lowers the communication (Section~\ref{sec:lowering}), stage~\stg{5}
-chooses the program form, the \term{carrier} (Section~\ref{sec:two-carriers}), and stage~\stg{6} generates the tile
-kernels (Section~\ref{sec:kernels}). Stage~\stg{7} verifies the package (Section~\ref{sec:verify}). Every step stays
+the member is its whole input.
+% Stage~\stg{4} lowers the communication (Section~\ref{sec:lowering}), stage~\stg{5} chooses the program form, the \term{carrier} (Section~\ref{sec:two-carriers}), and stage~\stg{6} generates the tile kernels (Section~\ref{sec:kernels}).
+\lcq{Stage~\stg{4} assigns routes, colors and queues to the messages of the selected member (Section~\ref{sec:lowering}), stage~\stg{5} chooses the program form, the \term{carrier} (Section~\ref{sec:two-carriers}), and stage~\stg{6} generates the tile kernels (Section~\ref{sec:kernels}).}
+Stage~\stg{7} verifies the package (Section~\ref{sec:verify}). Every step stays
 within the four budgets of a PE: memory, colors, input queues and descriptor registers.
 
 \subsection{Lowering of the communication}
@@ -65,6 +66,8 @@ The memory of a PE bounds its program, so the program form must match the size o
 carriers. The \term{unrolled carrier} is a straight-line program per PE class and suits small problems. The
 \term{role carrier} is one program for every PE, driven by per-level descriptors, and suits the problems whose
 straight-line program would overflow the memory of a PE.
+\lcq{For a block recurrence, stage~\stg{5} emits the unrolled carrier when the program of the selected design fits the memory of a PE, and the role carrier otherwise.}
+\lcq{The role carrier covers Cholesky, LU, TRSM and GEMM, and the sparse products, GEMV and the stencils use the unrolled carrier.}
 
 The unrolled carrier lists the receives, sends, kernel calls and waits of a PE in the order of the schedule, then an
 end (Listing~\ref{lst:example}). A \term{PE class} is the set of PEs with the same list and the same queue map, and
@@ -88,14 +91,39 @@ Section~\ref{sec:eval-hand}.
 
 % [2026-12-06] Syntax coloring and line numbers of the CSL.
 %OLD \begin{lstlisting}[float=t,label=lst:example,caption={Generated CSL of PE$(1,0)$ in the running example: the tile kernel of the product (stage 6) and the unrolled program (stage 5).}]
+% [2026-12-06] Listing 2 shortened by three lines (signature, offsets and descriptor on one line each); previous listing:
+% \begin{lstlisting}[float=t,language=CSL,numbers=left,xleftmargin=1.3em,framexleftmargin=1.3em,label=lst:example,caption={Generated CSL of PE$(1,0)$ in the running example: the tile kernel of the product (stage 6) and the unrolled program (stage 5).}]
+% fn k_CAB_coo_dense(out: i16, in0: i16, in1: i16,
+%                    in2: i16, N: i16) void {
+%   const nnz: i16 = @as(i16, store[in0]);
+%   const ri: i16 = in0 + 1; const ci: i16 = ri + nnz;
+%   const va: i16 = ci + nnz;
+%   var row = @get_dsd(mem1d_dsd,
+%               .{ .tensor_access = |i|{1} -> store[i] });
+%   row = @set_dsd_length(row, @as(u16, N));
+%   var k: i16 = 0;
+%   while (k < nnz) : (k += 1) {
+%     const r: i16 = @as(i16, store[ri + k]);
+%     const c: i16 = @as(i16, store[ci + k]);
+%     const v: f32 = store[va + k];
+%     var O = @increment_dsd_offset(row, out + r * N, f32);
+%     var X = @increment_dsd_offset(row, in1 + c * N, f32);
+%     @fmacs(O, O, X, v);
+%   }
+% }
+% fn seg_0() void {  // receive B_0 (72 words); wait
+%   @fmovs(mem(175, 72), @set_dsd_length(fin2, 72), ...); }
+% fn seg_1() void {  // product; receive-and-add P_11; wait
+%   k_CAB_coo_dense(91, 0, 175, 0, 4);
+%   @fadds(mem(91, 84), mem(91, 84),
+%          @set_dsd_length(fin3, 84), ...); }
+% fn seg_2() void { finish(); }
+% \end{lstlisting}
 \begin{lstlisting}[float=t,language=CSL,numbers=left,xleftmargin=1.3em,framexleftmargin=1.3em,label=lst:example,caption={Generated CSL of PE$(1,0)$ in the running example: the tile kernel of the product (stage 6) and the unrolled program (stage 5).}]
-fn k_CAB_coo_dense(out: i16, in0: i16, in1: i16,
-                   in2: i16, N: i16) void {
+fn k_CAB_coo_dense(out: i16, in0: i16, in1: i16, in2: i16, N: i16) void {
   const nnz: i16 = @as(i16, store[in0]);
-  const ri: i16 = in0 + 1; const ci: i16 = ri + nnz;
-  const va: i16 = ci + nnz;
-  var row = @get_dsd(mem1d_dsd,
-              .{ .tensor_access = |i|{1} -> store[i] });
+  const ri: i16 = in0 + 1; const ci: i16 = ri + nnz; const va: i16 = ci + nnz;
+  var row = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> store[i] });
   row = @set_dsd_length(row, @as(u16, N));
   var k: i16 = 0;
   while (k < nnz) : (k += 1) {
@@ -158,17 +186,18 @@ the kernel from its statement and the COO format.
 \subsection{Verification}
 \label{sec:verify}
 
-Stage~\stg{7} checks the package at five levels: (1)~NumPy execution of the schedule, (2)~instruction-level execution of the package, (3)~a DMA-timing mirror for role
-programs, (4)~CSL lint, and (5)~comparison of the device output with the expected store on CS-3. The NumPy execution
-runs the block DAG on the blocks and compares the result with a reference. The executor runs the instruction list of
-every PE on the generated routes through per-queue FIFOs. For the role carrier, the \term{mirror} emits a Python
-program from the same AST and executes it with an asynchronous fabric driver; it detects accesses to a slot whose
-receive is still in flight. The lint checks the CSL text against the queue and color budgets and the other facts
-learned on hardware. The run on CS-3 compares the final store with the expected store of the schedule. The mirror
-models the fabric down to the landing of a message, and the CS-3 run covers the layers below it. For the running
-example, the NumPy execution matches LAPACK to $4.8\times10^{-7}$, the executor reproduces the expected store to the
-same error, and the lint accepts the package. The five levels run each check as early as it can run: four run on the host,
-and only the fifth needs the CS-3.
+Stage~\stg{7} checks the package at five levels: (1)~NumPy execution of the schedule, (2)~instruction-level execution of the package, (3)~a DMA-timing mirror for role programs, (4)~CSL lint, and (5)~comparison of the device output with the expected store on CS-3.
+% The NumPy execution runs the block DAG on the blocks and compares the result with a reference.
+% The executor runs the instruction list of every PE on the generated routes through per-queue FIFOs.
+\lcq{The executor runs the instruction list of every PE through per-queue FIFOs.}
+% For the role carrier, the \term{mirror} emits a Python program from the same AST and executes it with an asynchronous fabric driver; it detects accesses to a slot whose receive is still in flight.
+\lcq{For the role carrier, the \term{mirror} executes a Python copy of the program on an asynchronous fabric and detects reads of a slot whose receive is still in flight.}
+% The lint checks the CSL text against the queue and color budgets and the other facts learned on hardware.
+\lcq{The lint checks the CSL text against the queue and color budgets.}
+% The run on CS-3 compares the final store with the expected store of the schedule.
+% The mirror models the fabric down to the landing of a message, and the CS-3 run covers the layers below it.
+For the running example, the NumPy execution matches LAPACK to $4.8\times10^{-7}$, the executor reproduces the expected store to the same error, and the lint accepts the package.
+The five levels run each check as early as it can run: four run on the host, and only the fifth needs the CS-3.
 
 % ---- [2026-12-05] previous text of this file, kept for reference ----
 %% Section 6: From the kept member to a program (stages 4, 5, 6 and the verification chain of stage 7).  ICS format.

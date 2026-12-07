@@ -156,6 +156,7 @@ A block DAG of a sparse product is a term. The term $\mathrm{blk}(r_0,r_1,c_0,c_
 submatrix $A[r_0{:}r_1,c_0{:}c_1]$ with the matching rows of the dense operand; the intervals exclude their upper
 bounds. The term with the full ranges is the user's statement $s$. Table~\ref{tab:identities} gives the six rules
 that rewrite such terms.
+\lcq{A term fixes the blocks, and the extractor of Section~\ref{sec:extract} sets their homes: it gives each row block a PE row and each column range a range of PE columns.}
 
 \begin{definition}
 The \term{closure} $\mathcal{C}(s)$ of a statement $s$ is the set of terms reachable from $s$ by the identities I1
@@ -195,7 +196,9 @@ homes. Pipelined casts come from I1 with both partials on one PE, chains and bra
 and I3, double trees and reduce-scatter from I6, and the cross-layer reductions of a recurrence from layering
 (Section~\ref{sec:extract}). Row strips come from I2, tiles from I1 and I2, the stationary operand from I5 and the
 reordered matrix from I4. The code generator implements each message with the lowerings of
-Section~\ref{sec:lowering}. Router-based collectives, such as the Tungsten fabric adder, lie outside these lowerings.
+Section~\ref{sec:lowering}.
+% Router-based collectives, such as the Tungsten fabric adder, lie outside these lowerings.
+\lcq{Router-based collectives, such as a fabric adder, lie outside these lowerings.}
 The closure therefore describes the block computation of a design, and the generator supplies its protocol.
 
 \subsection{Extraction}
@@ -233,6 +236,8 @@ block $b$ by an accumulation into the partial $P_b^{(t \bmod c)}$ of layer $t \b
 partial lives at a home shifted from the home of $b$, and a reduction tree folds the partials into $b$ before the
 next read of $b$. The rewrite is valid because the updates are additive and the fold precedes every read. The
 engine ranks the combinations of layer count, tree family and placement shift with the cost model.
+\lcq{A stencil equation takes no rewrite of the closure.}
+\lcq{The user fixes its grid and tile, the generator folds the periodic axes so that every halo travels at most two hops, and the tile cost of the model selects the vector, scalar or pair-sum form of each update kernel.}
 
 \subsection{The cost model}
 \label{sec:cost}
@@ -247,7 +252,9 @@ engine ranks the combinations of layer count, tree family and placement shift wi
   \label{fig:cost}
 \end{figure}
 
-One cost model ranks every candidate of every search, kernels and applications alike. Its input is the mapped
+% One cost model ranks every candidate of every search, kernels and applications alike.
+\lcq{One cost model ranks every candidate of every search.}
+Its input is the mapped
 schedule of a candidate: the operations at the homes of their outputs, the messages between the homes and the order
 of the steps. The model simulates this schedule as an event list with one timeline per PE and per directed link. A
 message $b$ from PE $u$ arrives at time
@@ -265,7 +272,9 @@ of the generated kernel (Section~\ref{sec:kernels}). The task post $\tau_{\mathr
 every operation, send and receive completion. Four refinements complete the model. A pass-through hop of a segment
 route adds its own latency. A link carries one message at a time, so concurrent messages on a link queue. A streamed
 operand starts its kernel when its head arrives and ends it after its tail. A fused add rides on the receive and
-costs one post. A schedule that repeats its body $T$ times, the time loop of an application, costs
+costs one post.
+% A schedule that repeats its body $T$ times, the time loop of an application, costs
+\lcq{A schedule that repeats its body $T$ times, the time loop of a stencil, costs}
 \begin{equation}
 C(T) = C_1 + (T-1)\,(C_2 - C_1),
 \label{eq:repeat}

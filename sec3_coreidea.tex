@@ -1,5 +1,7 @@
 % Section 3 (2026-12-06): "Core idea of WaferLoom", modeled on T10 (SOSP'24) Section 3.
 % The previous Section 3 (overview, design ideas box, running example) is in sec3_overview.tex (not input).
+% [2026-12-06] Edits in 3.1 to 3.3 sentence by sentence: each changed sentence is commented out in place and followed
+% by its \lcq{} replacement; unchanged sentences keep \wq{}.
 \section{\wq{Key Ideas of \sysname}}
 \label{sec:coreidea}
 
@@ -20,14 +22,15 @@ the communication. Each PE multiplies its block of $A$ with $B_j$, which the PEs
 $(i,1)$ then shifts its partial sum $P_{i1}$ to PE $(i,0)$, which adds the two partial sums into $C_i$. The four
 messages, $B_0$, $B_1$, $P_{01}$ and $P_{11}$, follow from the homes alone.}
 
-\wq{This placement-driven pattern avoids the inefficiencies of \S\ref{sec:motivation}. First, the user writes only
-the computation. A new placement yields new messages without a rewrite, and the search changes the communication
-by changing the homes. Second, the designs come from a closure. Six algebraic identities on block ranges generate
-the published sparse-product designs from the user's statement, so a search over their closure replaces the
-derivation of each design by hand (\S\ref{sec:closure}). Third, the program of a PE keeps a fixed size. The 48\,KB
-of a PE hold its code next to its blocks, so \sys emits one role program per kernel, driven by the coordinates of
-the PE, and one loop structure yields the code, the NumPy semantics and the cost of every tile kernel
-(\S\ref{sec:carriers}).}
+\wq{This placement-driven pattern avoids the inefficiencies of \S\ref{sec:motivation}.}
+\wq{First, the user writes only the computation.}
+\wq{A new placement yields new messages without a rewrite, and the search changes the communication by changing the homes.}
+% \wq{Second, the designs come from a closure.}
+% \wq{Six algebraic identities on block ranges generate the published sparse-product designs from the user's statement, so a search over their closure replaces the derivation of each design by hand (\S\ref{sec:closure}).}
+\lcq{Second, a search over the closure of six identities under a calibrated cost model replaces the derivation of each design by hand (\S\ref{sec:closure}).}
+% \wq{Third, the program of a PE keeps a fixed size.}
+\lcq{Third, two program carriers fit the program of a PE into its memory, and the role carrier keeps a fixed size for regular computations.}
+\wq{The 48\,KB of a PE hold its code next to its blocks, so \sys emits one role program per kernel, driven by the coordinates of the PE, and one loop structure yields the code, the NumPy semantics and the cost of every tile kernel (\S\ref{sec:carriers}).}
 
 \subsection{\wq{A Search over Equivalent Designs}}
 \label{sec:idea-search}
@@ -40,6 +43,17 @@ $C_{ik}$ at PE $(i,k)$. All four are valid. The cost model prices the input at 2
 (b) at 2,861, (c) at 2,481 and (d) at 5,132. Member~(a) balances the load and keeps the four messages of the input;
 member~(d) needs eight messages, because every PE receives one block of $A$ and one block of $B$.}
 
+
+% \wq{In reality, the choice is far larger, and the members must also fit the budgets of a PE.}
+% \wq{For SpMV on an $8{\times}8$ grid, the extractor alone covers 429 reduction trees, three pipelining depths per column and up to 28 cut points per column boundary (\S\ref{sec:eval-search}).}
+% \wq{Every candidate must fit the memory, colors, input queues and descriptor registers of each PE, and its cost depends on its kernels, its messages, the contention on the fabric and its waits.}
+% \wq{\sys must therefore search a large space of correct designs under a cost that reflects the chip, and then generate a program of constant size for the selected design.}
+\lcq{In reality, the choice is far larger: for SpMV on an $8{\times}8$ grid, the extractor alone covers 429 reduction trees, three pipelining depths per column and up to 28 cut points per column boundary (\S\ref{sec:eval-search}).}
+\lcq{\sys therefore searches a large space of correct designs that fit the budgets of a PE, under a cost that reflects the chip.}
+
+\subsection{\wq{Overview of \sysname}}
+\label{sec:overview}
+
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig/fig_overview.pdf}
@@ -49,29 +63,16 @@ member~(d) needs eight messages, because every PE receives one block of $A$ and 
   \label{fig:pipeline}
 \end{figure}
 
-\wq{In reality, the choice is far larger, and the members must also fit the budgets of a PE. For SpMV on an
-$8{\times}8$ grid, the extractor alone covers 429 reduction trees, three pipelining depths per column and up to 28
-cut points per column boundary (\S\ref{sec:eval-search}). Every candidate must fit the memory, colors, input queues
-and descriptor registers of each PE, and its cost depends on its kernels, its messages, the contention on the fabric
-and its waits. \sys must therefore search a large space of correct designs under a cost that reflects the chip, and
-then generate a program of constant size for the selected design.}
-
-\subsection{\wq{Overview of \sysname}}
-\label{sec:overview}
-
-
-
-\wq{\sys turns a statement of \emph{what} to compute into a CSL program that runs well on the CS-3, and
-Figure~\ref{fig:pipeline} presents its overview. (1)~\sys introduces the block DAG
-with homes to represent the computation, the placement and the communication of a kernel on the PE grid. The Block
-Dataflow Builder (stage~\stg{1}) lowers each of three input forms to it (\S\ref{sec:dag} and~\S\ref{sec:forms}).
-(2)~The Identity Search Engine encodes six identities on block ranges in an e-graph and extracts candidate designs
-from their closure (stage~\stg{2}, \S\ref{sec:closure}). The homes of the blocks are among the decisions it makes.
-(3)~One calibrated cost model maps every candidate, prices its kernels, messages and waits, and keeps only the
-candidates that fit the budgets of a PE (stage~\stg{3}, \S\ref{sec:cost}). (4)~The CSL Code Generator lowers the
-selected design to routes, colors and queues, chooses the program form, supplies the LLM-generated tile kernels and
-verifies the package (stages~\stg{4} to~\stg{7}, \S\ref{sec:carriers}). The output is a \term{package}: the CSL
-program with its stores and its run script, ready for the CS-3 or the simulator. The mapping of stage~\stg{4} runs
-inside the search once per candidate, because the cost model prices the mapped candidate, and cycles measured on the
-CS-3 calibrate the cost model offline.}
+\wq{\sys turns a statement of \emph{what} to compute into a CSL program that runs well on the CS-3, and Figure~\ref{fig:pipeline} presents its overview.}
+\wq{(1)~\sys introduces the block DAG with homes to represent the computation, the placement and the communication of a kernel on the PE grid.}
+\wq{The Block Dataflow Builder (stage~\stg{1}) lowers each of three input forms to it (\S\ref{sec:dag} and~\S\ref{sec:forms}).}
+\wq{(2)~The Identity Search Engine encodes six identities on block ranges in an e-graph and extracts candidate designs from their closure (stage~\stg{2}, \S\ref{sec:closure}).}
+\wq{The homes of the blocks are among the decisions it makes.}
+% \wq{(3)~One calibrated cost model maps every candidate, prices its kernels, messages and waits, and keeps only the candidates that fit the budgets of a PE (stage~\stg{3}, \S\ref{sec:cost}).}
+\lcq{(3)~For every candidate, the search derives the messages from the homes, and one calibrated cost model prices its kernels, messages and waits and keeps only the candidates that fit the budgets of a PE (stage~\stg{3}, \S\ref{sec:cost}).}
+\wq{(4)~The CSL Code Generator lowers the selected design to routes, colors and queues, chooses the program form, supplies the LLM-generated tile kernels and verifies the package (stages~\stg{4} to~\stg{7}, \S\ref{sec:carriers}).}
+% \wq{The output is a \term{package}: the CSL program with its stores and its run script, ready for the CS-3 or the simulator.}
+\lcq{The output is a \term{package}, the CSL program with its stores and its run script.}
+% \wq{The mapping of stage~\stg{4} runs inside the search once per candidate, because the cost model prices the mapped candidate, and cycles measured on the CS-3 calibrate the cost model offline.}
+\lcq{Cycles measured on the CS-3 calibrate the cost model offline.}
 
