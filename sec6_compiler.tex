@@ -43,8 +43,11 @@ fabric, and a router stores one route per color in each of four switch positions
 position. \emph{Segments} gives each message a pass-through route. \emph{Ring} reuses colors across switch
 positions. If a PE needs more receive colors than it has queues, the step splits into \term{sub-steps}, each with its
 own wait, and the queues are rebound between sub-steps. Short messages lower to blocking moves, and the generator
-merges the segment boundaries that have an empty wait, so a step of a stencil runs as straight-line code. For the
-running example, the lowering assigns two colors, two input queues and segment routes to the four messages.
+merges the segment boundaries that have an empty wait, so a step of a stencil runs as straight-line code. 
+%OLD For the
+%OLD running example, the lowering assigns two colors, two input queues and segment routes to the four messages.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{In the running example, the four messages get two colors, two input queues and segment routes.}
 
 The ring lowering serves the block-cyclic factorizations, whose sources on a line repeat in a fixed sequence. Each
 ring reuses one color on one axis through four switch positions. Every message is a \term{flood stream}, a flood
@@ -57,7 +60,12 @@ reuses its routes and colors.
 Streaming fusion removes the landing of a reduction message. A \emph{fused add} consumes the receive from the input
 queue with one \code{@fadds}, so the add rides on the receive for one task post (Figure~\ref{fig:cost}). A
 \emph{forward} streams the sum out as the input streams in, so a chain reduction becomes a pipeline. The cost model
-prices both forms, and the lowering thus gives every message a protocol that the model has priced.
+
+%OLD prices both forms, and the lowering thus gives every message a protocol that the model has priced.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+%OLD \lcq{prices both forms, so every message gets a protocol that the model has priced.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{prices both forms, so every message gets a priced protocol.}
 
 \subsection{Two carriers}
 \label{sec:two-carriers}
@@ -67,13 +75,18 @@ carriers. The \term{unrolled carrier} is a straight-line program per PE class an
 \term{role carrier} is one program for every PE, driven by per-level descriptors, and suits the problems whose
 straight-line program would overflow the memory of a PE.
 \lcq{For a block recurrence, stage~\stg{5} emits the unrolled carrier when the program of the selected design fits the memory of a PE, and the role carrier otherwise.}
-\lcq{The role carrier covers Cholesky, LU, TRSM and GEMM, and the sparse products, GEMV and the stencils use the unrolled carrier.}
+%OLD \lcq{The role carrier covers Cholesky, LU, TRSM and GEMM, and the sparse products, GEMV and the stencils use the unrolled carrier.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{The role carrier covers Cholesky, LU, TRSM and GEMM, and the sparse products, GEMV and stencils run unrolled.}
 
 The unrolled carrier lists the receives, sends, kernel calls and waits of a PE in the order of the schedule, then an
 end (Listing~\ref{lst:example}). A \term{PE class} is the set of PEs with the same list and the same queue map, and
 the emitter writes one code file per class. Three emitter switches, \code{H} (hoisted descriptors), \code{S}
 (pass-through routes) and \code{D} (the direct completion protocol), select between the generated form and the form
-of the hand-written kernels. \wq{Section~\ref{sec:eval-lowering}} reports their effect on silicon.
+of the hand-written kernels. 
+%OLD \wq{Section~\ref{sec:eval-lowering}} reports their effect on silicon.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{Section~\ref{sec:eval-lowering} measures them.}
 
 The role carrier is one program parameterized by the coordinates of the PE. Its loops enumerate the owned blocks,
 and the affine level expressions of Section~\ref{sec:forms} select the statements of each level, so its loop
@@ -162,7 +175,9 @@ halo frame it also touches the cells between consecutive interior rows, so the k
 overwritten halo cells are rewritten before their next read. The sweep trades extra element work for fewer and
 smaller descriptors. A small tile takes a third form: its loop runs as straight-line scalar code with constant
 offsets, which removes the loop control. The machine compiler allocates the descriptors, so compilation on the
-target remains the final feasibility check.
+%OLD target remains the final feasibility check.
+% [2026-12-07 lcq] Reviewer point, answered in text.
+\lcq{target remains the final feasibility check. The same loop yields the NumPy semantics that the checks of Section~\ref{sec:verify} compare with a reference, so a faulty kernel fails on the host.}
 
 A statement kernel is generated from the statement, the driver format and the dense operand. The \term{driver} is
 the first sparse operand, and its \term{driver format} says how the tile is packed and how its nonzeros are walked.
@@ -178,7 +193,9 @@ running example with the COO driver format, the kernel has one \code{@fmacs} of 
 %OLD A harness checks the packing round trip, executes the generated package and runs the CSL lint, and then compares the
 %OLD estimated cost with the built-in formats. Hardware measurements decide whether the format improves performance.
 % [2026-12-07 lcq] Shortened.
-\lcq{A storage-format \term{plugin} of four methods, tile packing, CSL header decoding, CSL nonzero traversal and the matching Python traversal, adds a new format to every statement kernel, and the checks of Section~\ref{sec:verify} validate it.}
+%OLD \lcq{A storage-format \term{plugin} of four methods, tile packing, CSL header decoding, CSL nonzero traversal and the matching Python traversal, adds a new format to every statement kernel, and the checks of Section~\ref{sec:verify} validate it.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{A storage-format \term{plugin} of four methods, tile packing, CSL header decoding, CSL nonzero traversal and Python traversal, adds a format to every kernel, and the checks of Section~\ref{sec:verify} validate it.}
 
 %OLD Listing~\ref{lst:example} puts the stages together for PE$(1,0)$ of the running example. The program receives
 %OLD $B_0$, runs the product kernel, receives $P_{11}$ with the add fused into the receive, and ends. Each line follows

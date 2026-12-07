@@ -33,7 +33,10 @@
 The WSE is a mesh of small processors with private memory, and its communication is planned at compile time. The
 WSE-3 of a CS-3 integrates 900,000 PEs and 44\,GB of memory on one wafer~\cite{cerebras-wse3}. A PE is a core,
 48\,KB of memory and a router with links to its four neighbors (Figure~\ref{fig:wse}). All memory is private to its PE. The 48\,KB hold
-the blocks and the code of a PE, and PEs share data through messages.
+the blocks and the code of a PE, 
+%OLD and PEs share data through messages.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{and PEs exchange messages.}
 
 % [2026-12-06] Figure 1 (fig:wse) moved to Section 1 so that it prints on the first page.
 
@@ -48,9 +51,12 @@ operation.
 The core computes on vectors through data structure descriptors (DSDs). A DSD names a vector in memory or a
 stream on the fabric, and a vector builtin such as \code{@fmacs} takes DSDs as its operands. A bank of sixteen
 descriptor registers (DSRs) holds the live DSDs of a function. A PE program is written in CSL, one file per
-class of PE, and a layout file places the programs on the grid and sets the routes. The SDK provides a
-simulator, and the machine has its own compiler, which also enforces the descriptor and memory budgets
-(Section~\ref{sec:verify}).
+class of PE, and a layout file places the programs on the grid and sets the routes. 
+%OLD The SDK provides a
+%OLD simulator, and the machine has its own compiler, which also enforces the descriptor and memory budgets
+%OLD (Section~\ref{sec:verify}).
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{The SDK provides a simulator, and the machine compiler also enforces the descriptor and memory budgets (Section~\ref{sec:verify}).}
 
 Four budgets of a PE follow from these facts: memory, colors, input queues and descriptor registers. \sys
 keeps every generated design within them.

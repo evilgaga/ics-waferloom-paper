@@ -160,11 +160,16 @@ A block DAG of a sparse product is a term. The term $\mathrm{blk}(r_0,r_1,c_0,c_
 submatrix $A[r_0{:}r_1,c_0{:}c_1]$ with the matching rows of the dense operand; the intervals exclude their upper
 bounds. The term with the full ranges is the user's statement $s$. Table~\ref{tab:identities} gives the six rules
 that rewrite such terms.
-\lcq{A term fixes the blocks, and the extractor of Section~\ref{sec:extract} sets their homes: it gives each row block a PE row and each column range a range of PE columns.}
+%OLD \lcq{A term fixes the blocks, and the extractor of Section~\ref{sec:extract} sets their homes: it gives each row block a PE row and each column range a range of PE columns.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{A term fixes the blocks, and the extractor (Section~\ref{sec:extract}) sets their homes: each row block gets a PE row and each column range a PE column range.}
 
 \begin{definition}
-The \term{closure} $\mathcal{C}(s)$ of a statement $s$ is the set of terms reachable from $s$ by the identities I1
-to I6, with every cut point on the boundary of an index unit. Each term in $\mathcal{C}(s)$ is a \term{member}.
+The \term{closure} $\mathcal{C}(s)$ of a statement $s$ 
+%OLD is the set of terms reachable from $s$ by the identities I1
+%OLD to I6, with every cut point on the boundary of an index unit.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{is the set of terms reachable from $s$ by identities I1 to I6, with every cut point on an index-unit boundary.} Each term in $\mathcal{C}(s)$ is a \term{member}.
 \end{definition}
 
 Equivalent members can differ in cost because their layouts and messages differ. Each identity yields one kind of
@@ -182,6 +187,8 @@ An \term{e-graph} represents the closure compactly. It groups the terms proved e
 \sys encodes the identities in egglog and saturates the e-graph on a coarse grid of index units: saturation ends
 when every rule application leaves the e-graph unchanged. The closure is thus finite, and the extractor of Section~\ref{sec:extract}
 searches a subset of it.
+% [2026-12-07 lcq] What the e-graph adds over the dynamic program (reviewer question).
+\lcq{The e-graph and the extractor divide the work. The e-graph defines the space and proves every member equal to the statement, so a new identity extends the space for every input form, and the membership checks of Section~\ref{sec:members} rest on the same proof. The extractor searches the part of the space whose cost depends on the nonzero pattern, where a dynamic program finds good members in polynomial time.}
 
 \subsection{Coverage of the search space}
 \label{sec:members}
@@ -202,7 +209,9 @@ and I3, double trees and reduce-scatter from I6, and the cross-layer reductions 
 reordered matrix from I4. The code generator implements each message with the lowerings of
 Section~\ref{sec:lowering}.
 % Router-based collectives, such as the Tungsten fabric adder, lie outside these lowerings.
-\lcq{Router-based collectives, such as a fabric adder, lie outside these lowerings.}
+%OLD \lcq{Router-based collectives, such as a fabric adder, lie outside these lowerings.}
+% [2026-12-07 lcq] Reviewer point, answered in text.
+\lcq{A router-based collective, such as a fabric adder, would enter as one more lowering of the same messages.}
 The closure therefore describes the block computation of a design, and the generator supplies its protocol.
 
 \subsection{Extraction}
@@ -228,7 +237,9 @@ partial into the receive at the left holder, $|P_1|$ hops away: the result ends 
 comparison takes the maximum of $X$ over the PE rows. Each state has $O(Cw)$ transitions for $C$ cut points, so the
 program runs in $O(C^3w^3)$ time.
 
-The proxy omits link contention, so the extractor keeps more than its optimum. It solves Equation~\ref{eq:dp}
+%OLD The proxy omits link contention, so the extractor keeps more than its optimum.
+% [2026-12-07 lcq] Reviewer point, answered in text.
+\lcq{The proxy leaves link contention to the cost model, which queues the messages on every link, so the extractor keeps more than its optimum.} It solves Equation~\ref{eq:dp}
 under six settings of the proxy's wait and per-word constants and three sets of segment depths, for each of two row
 splits. It adds the cut points of these optima under the chain and the binary tree with uniform depths. The cost
 model of Section~\ref{sec:cost} ranks the union. I4 enters as a choice of the reordering before the dynamic program

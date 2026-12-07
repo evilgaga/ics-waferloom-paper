@@ -17,9 +17,11 @@
 \lcq{\textbf{Search space.} The six identities come from decades of work on dense and sparse linear algebra, and they cover the published WSE designs (Section~\ref{sec:members}). Other domains, such as data compression or the special operators of an LLM, add identities as rewrite rules of the e-graph, and the cost model and the compiler stay as they are.}
 
 \textbf{Code size for irregular computations.}
-For an irregular computation such as a sparse product, the schedule of a PE follows the nonzero pattern. The
-compiler emits the unrolled carrier, and every PE receives its own program file. The code volume grows with the
-grid, and at large scale these files repeat much of the same code. The role carrier keeps the code size constant
+%OLD For an irregular computation such as a sparse product, the schedule of a PE follows the nonzero pattern. The
+%OLD compiler emits the unrolled carrier, and every PE receives its own program file. The code volume grows with the
+%OLD grid, and at large scale these files repeat much of the same code.
+% [2026-12-07 lcq] Shortened for page margin.
+\lcq{For a sparse product the schedule of a PE follows the nonzero pattern, so the compiler emits the unrolled carrier with one program file per PE, and the code volume grows with the grid.} The role carrier keeps the code size constant
 for regular computations (Section~\ref{sec:two-carriers}). Its extension to sparse products is future work.
 
 %OLD \textbf{Optimality of the selected design.}
@@ -44,11 +46,13 @@ are its next targets.
 % Three terms extend the cost model.
 % Tile-kernel constants fit on the stencil applications price their flat sweeps and the scalar statements of small tiles.
 \lcq{Two terms extend the cost model.}
-A pipelining-depth term, fit on the top-four candidates, ranks
+%OLD A pipelining-depth term, fit on the top-four candidates, ranks
 %OLD the extracted designs first. A placement term prices the mirror band. The memory estimate is a further target, as
 %OLD five two-layer candidates passed the estimate and exceeded the memory of a PE at link time.
 % [2026-12-07 lcq] Memory-estimate sentence removed to keep a margin under 11 pages.
-the extracted designs first. A placement term prices the mirror band.
+%OLD the extracted designs first. A placement term prices the mirror band.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{A pipelining-depth term fit on the top four ranks the extracted designs first. A placement term prices the mirror band.}
 
 % \textbf{Static patterns.}
 \textbf{\lcq{Static patterns and portability.}}
@@ -60,7 +64,9 @@ A package is compiled for one sparsity pattern.
 % The cost constants are fitted on the CS-3 of this evaluation.
 % A new machine takes a refit through the feedback from stage~\stg{7} to stage~\stg{3}.
 % The identities and the block DAG are machine independent.
-\lcq{The identities and the block DAG are machine independent, and a new machine needs only a refit of the cost constants through the feedback from stage~\stg{7} to stage~\stg{3}.}
+% \lcq{The identities and the block DAG are machine independent, and a new machine needs only a refit of the cost constants through the feedback from stage~\stg{7} to stage~\stg{3}.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{The identities and the block DAG are machine independent, and a new machine needs a refit of the cost constants via the feedback from stage~\stg{7} to stage~\stg{3}.}
 
 \wq{\textbf{Scale of the grid and the input.}
 Three limits of the current design set the largest problem that \sys handles. (1)~Every block stays resident at

@@ -48,7 +48,9 @@
 \lcq{Each identity keeps the value of every output block, up to the order of floating-point additions.}
 \lcq{One or a few identities turn the user's statement into each published design.}
 \lcq{The designs differ only in the form of the computation and in the PE that holds each block, and the best form changes with the input.}
-\lcq{On one power-law matrix, three partitions of the same SpMV take 11,555, 9,087 and 7,238 cycles (\S\ref{sec:motivation}).}
+%OLD \lcq{On one power-law matrix, three partitions of the same SpMV take 11,555, 9,087 and 7,238 cycles (\S\ref{sec:motivation}).}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{On one power-law matrix, three cuts of one SpMV take 11,555, 9,087 and 7,238 cycles (\S\ref{sec:motivation}).}
 
 \lcq{Our key insight is that on the WSE, \emph{placement determines communication}.}
 \lcq{Once every block has a \emph{home}, the PE that stores it, every message follows.}
@@ -111,9 +113,13 @@ This paper makes four contributions:
 % [2026-12-06] Tighter list (enumitem): no extra space between items, small indent.
 \begin{itemize}[leftmargin=*,itemsep=0pt,parsep=0pt,topsep=2pt]
 % [2026-12-07 lcq] Contributions 1 to 3 shortened to one claim each.
-\item \textbf{\lcq{A unified design space.}} \lcq{Three input forms lower to one block DAG with homes, and six identities generate a closure that contains the four published sparse-product designs (Sections~\ref{sec:frontends} and~\ref{sec:members}).}
+%OLD \item \textbf{\lcq{A unified design space.}} \lcq{Three input forms lower to one block DAG with homes, and six identities generate a closure that contains the four published sparse-product designs (Sections~\ref{sec:frontends} and~\ref{sec:members}).}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\item \textbf{\lcq{A unified design space.}} \lcq{Three input forms lower to one block DAG with homes, and six identities generate a closure containing the four published sparse designs (Sections~\ref{sec:frontends} and~\ref{sec:members}).}
 \item \textbf{\lcq{A hardware-aware search.}} \lcq{An extractor and a cost model calibrated on the CS-3 rank the candidates that fit the register, memory, queue and color budgets of a PE (Sections~\ref{sec:extract} and~\ref{sec:cost}).}
-\item \textbf{\lcq{A code generator with a role program of constant size.}} \lcq{It derives the communication from the homes, integrates LLM-generated tile kernels and verifies the package at five levels (Section~\ref{sec:carriers}).}
+%OLD \item \textbf{\lcq{A code generator with a role program of constant size.}} \lcq{It derives the communication from the homes, integrates LLM-generated tile kernels and verifies the package at five levels (Section~\ref{sec:carriers}).}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\item \textbf{\lcq{A code generator with a role program of constant size.}} \lcq{It derives the messages from the homes, adds LLM-generated tile kernels and verifies the package at five levels (Section~\ref{sec:carriers}).}
 %OLD \item \textbf{A unified design space.} We formulate the design of a wafer program as a search over equivalent block dataflow programs. Three input forms, an index statement, a block recurrence and a stencil equation, lower to one block DAG with homes. Six identities on block ranges generate the space from this DAG, and a mechanical check confirms that the published sparse-product designs are its members (Sections~\ref{sec:frontends} and~\ref{sec:closure}).
 %OLD \item \textbf{A hardware-aware search.} We pair an extractor that selects candidates from the space with a cost model calibrated on the CS-3. The model prices the tile kernels, the messages and the waits of each mapped candidate. The search ranks the candidates that fit the register, memory, queue and color budgets of a PE (Sections~\ref{sec:extract} and~\ref{sec:cost}).
 % \item \textbf{A code generator of constant code size.} The generator lowers the messages of the selected design to routes, colors and queues, emits CSL as a role program of constant size, \wq{integrates the LLM-generated tile kernels}, and verifies the package at five levels (Section~\ref{sec:carriers}).

@@ -43,6 +43,8 @@ algorithms~\cite{solomonik-25d} are points of this space for the dense product. 
 from its schedule~\cite{halide}, and TACO compiles sparse and dense tensor expressions~\cite{taco}. DISTAL and
 SpDISTAL let the user describe the data distribution and the computation distribution of a tensor
 expression~\cite{distal,spdistal}. ATLAS and OSKI tune kernels automatically for a machine~\cite{atlas,oski}.
+% [2026-12-07 lcq] Positioning against Timeloop (reviewer question).
+\lcq{Timeloop searches the mappings of a fixed loop nest onto an accelerator~\cite{timeloop}.}
 In these systems the user or an empirical search selects the design. \sys derives the designs from algebraic
 identities and selects one with a cost model calibrated on the wafer.
 
@@ -53,7 +55,9 @@ identities and selects one with a cost model calibrated on the wafer.
 % [2026-12-07 lcq] Shortened for page margin.
 \lcq{\sys builds on equality saturation: an e-graph merges the terms that a set of rewrite rules proves equal~\cite{egg}, and egglog adds Datalog rules~\cite{egglog}.}
 SPORES applies equality saturation to linear algebra expressions and selects the cheapest
-equivalent expression~\cite{spores}. \wq{Unity represents algebraic transformations and parallelization as substitutions on one parallel computation graph and optimizes them jointly for distributed DNN training~\cite{unity}; \sys makes the same joint move for block dataflow on the wafer.} \sys applies it to the distribution of a computation on the wafer and
+equivalent expression~\cite{spores}.
+% [2026-12-07 lcq] Positioning against TENSAT (reviewer question).
+\lcq{TENSAT applies it to tensor graphs on one device~\cite{tensat}.} \wq{Unity represents algebraic transformations and parallelization as substitutions on one parallel computation graph and optimizes them jointly for distributed DNN training~\cite{unity}; \sys makes the same joint move for block dataflow on the wafer.} \sys applies it to the distribution of a computation on the wafer and
 writes its six identities on block ranges as egglog rules. The saturated e-graph defines the search
 space and tests the membership of a published design (Section~\ref{sec:identities}). Equality saturation,
 cost models and static dataflow are established techniques. The contribution of \sys is their combination for

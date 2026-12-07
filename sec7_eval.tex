@@ -46,7 +46,11 @@ carrier covers (\wq{Section~\ref{sec:discussion}}).
 % [2026-12-07 lcq] apps removed
 % The SpMV, GEMV and GEMM rows add $4{\times}4$, $16{\times}16$ and $256{\times}256$ grids, and the applications run on all $100{\times}100$ PEs of the CS-3.
 \lcq{Four run on other grids: SpMV with $256^2$ and $1024^2$ matrices on $4{\times}4$ and $16{\times}16$ PEs, GEMV with $256{\times}256$ on $16{\times}16$ PEs, and GEMM with $n{=}4096$ on $256{\times}256$ PEs.}
-\lcq{These grids scale the problem with the PE count: the SpMV rows keep 64 matrix rows per PE row, the second GEMV row runs the same input on four times the PEs, and GEMM with $n{=}4096$ on $256{\times}256$ PEs is the standard device configuration of MeshGEMM~\cite{waferllm}.}
+%OLD \lcq{These grids scale the problem with the PE count: the SpMV rows keep 64 matrix rows per PE row, the second GEMV row runs the same input on four times the PEs, and GEMM with $n{=}4096$ on $256{\times}256$ PEs is the standard device configuration of MeshGEMM~\cite{waferllm}.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+%OLD \lcq{These grids scale the problem with the PEs: the SpMV rows keep 64 matrix rows per PE row, the second GEMV row runs the same input on four times the PEs, and GEMM with $n{=}4096$ on $256{\times}256$ PEs is the standard device configuration of MeshGEMM~\cite{waferllm}.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{These grids scale the problem with the PEs: the SpMV rows keep 64 matrix rows per PE row, the second GEMV row runs the same input on four times the PEs, and GEMM with $n{=}4096$ on $256{\times}256$ PEs is the standard MeshGEMM configuration~\cite{waferllm}.}
 
 % [Tse-Ting, 2026-12-04] Previous baseline description retained for reference.
 % \paragraph{b) Baselines.}
@@ -181,7 +185,9 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
 %OLD   cycles of package $k$, and (2)~the rank that the model gives to the candidate with the fewest measured cycles.
 %OLD \end{itemize}
 % [2026-12-07 lcq] Metrics as one paragraph.
-\lcq{\textbf{c) Metrics.} Every PE counts the cycles from the entry of its kernel to its last operation. A run reports the largest count over all PEs, and every configuration reports the median of three runs in the single-run window. The speedup is the baseline cycles over our cycles. The generation cost is the wall time of the search, the generation and the checks, and the size of the generated code in lines of CSL. The model accuracy is the root mean square of the log error (RMSLE) between the model cycles and the measured cycles, and the rank that the model gives to the candidate with the fewest measured cycles.}
+%OLD \lcq{\textbf{c) Metrics.} Every PE counts the cycles from the entry of its kernel to its last operation. A run reports the largest count over all PEs, and every configuration reports the median of three runs in the single-run window. The speedup is the baseline cycles over our cycles. The generation cost is the wall time of the search, the generation and the checks, and the size of the generated code in lines of CSL. The model accuracy is the root mean square of the log error (RMSLE) between the model cycles and the measured cycles, and the rank that the model gives to the candidate with the fewest measured cycles.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{\textbf{c) Metrics.} Every PE counts the cycles from the entry of its kernel to its last operation. A run reports the largest count over all PEs, and every configuration reports the median of three runs in the single-run window. The speedup is the baseline cycles over our cycles. The generation cost is the wall time of the search, the generation and the checks, and the size of the generated code in lines of CSL. The model accuracy is the root mean square of the log error (RMSLE) between model and measured cycles, and the model's rank of the candidate with the fewest measured cycles.}
 
 \subsection{\wq{End-to-end performance}}
 \label{sec:eval-hand}
@@ -694,32 +700,68 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
   of its broadcast, compute and reduce phases.
 \end{table}
 
-\wq{Table~\ref{tab:results} compares the generated code with the baseline in every configuration.}
+%OLD \wq{Table~\ref{tab:results} compares the generated code with the baseline in every configuration.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{Table~\ref{tab:results} compares the generated code with the baseline.}
 
-\textbf{Kernels.}
-The generated code is faster than the baseline in 23 of the 26 measured kernel configurations, and the median
-speedup over all 26 is 1.30$\times$. In the 22 configurations with a common timing window the speedups reach
-5.92$\times$. The four SpMM rows compare against CereSpMM's own timers and range from 6.98 to 14.72$\times$.
-Three mechanisms produce these gains. (1)~The search fits the partition to the data. HLRS holds one
-row strip per PE, so its heaviest strip sets its time. On dwt\_512 its PEs take from 156 to 21,915 cycles, and the
-searched design, a nonzero-balanced cut after a reordering, takes 3,700 (5.92$\times$); on R-MAT the factor is
+%OLD \textbf{Kernels.}
+%OLD The generated code is faster than the baseline in 23 of the 26 measured kernel configurations, and the median
+%OLD speedup over all 26 is 1.30$\times$. In the 22 configurations with a common timing window the speedups reach
+%OLD 5.92$\times$. The four SpMM rows compare against CereSpMM's own timers and range from 6.98 to 14.72$\times$.
+%OLD Three mechanisms produce these gains. (1)~The search fits the partition to the data. HLRS holds one
+%OLD row strip per PE, so its heaviest strip sets its time. On dwt\_512 its PEs take from 156 to 21,915 cycles, and the
+%OLD searched design, a nonzero-balanced cut after a reordering, takes 3,700 (5.92$\times$); on R-MAT the factor is
 % [2026-12-06] plaw12 passage on an earlier batch removed.
 %OLD 4.30. The cut matters inside one kernel as well. In one batch of packages on plaw12, the uniform cut takes 11,555
 %OLD cycles, the nonzero-balanced cut 9,087 and the cut after the reordering 7,238. The design of
 %OLD Table~\ref{tab:results} comes from the current generator with the searched tree and takes 6,978. (2)~The compiler
-4.30. (2)~The compiler
-communicates whole blocks and keeps the code size constant. The official Cholesky sends one message per rank-one
-step, so its message count grows with $n$. The generated schedule works on $8{\times}8$ blocks and sends one panel
-per level. The role carrier links it at $n{=}256$, where Cholesky reaches 1.19$\times$ and LU 1.56$\times$. (3)~The lowering fuses the
-reduction into blocking stream operations. A GEMV package is straight-line code on every PE, and the searched
-tree takes 220 cycles against 258 for MeshGEMV. On GEMM at $256^2$ PEs the 2.5D member of the closure reaches
-1.43$\times$.
+%OLD 4.30. (2)~The compiler
+%OLD communicates whole blocks and keeps the code size constant. The official Cholesky sends one message per rank-one
+%OLD step, so its message count grows with $n$. The generated schedule works on $8{\times}8$ blocks and sends one panel
+%OLD per level. The role carrier links it at $n{=}256$, where Cholesky reaches 1.19$\times$ and LU 1.56$\times$. (3)~The lowering fuses the
+%OLD reduction into blocking stream operations. A GEMV package is straight-line code on every PE, and the searched
+%OLD tree takes 220 cycles against 258 for MeshGEMV. On GEMM at $256^2$ PEs the 2.5D member of the closure reaches
+%OLD 1.43$\times$.
 
-Three kernel configurations stay at or behind the baseline: Cholesky at $n{=}64$ (0.54$\times$) and at
-$n{=}128$ (1.00$\times$), and GEMM at $n{=}64$ (0.97$\times$). The first cause is waiting at small sizes. In the profiled role build of Cholesky at $n{=}64$ a PE
+%OLD Three kernel configurations stay at or behind the baseline: Cholesky at $n{=}64$ (0.54$\times$) and at
+%OLD $n{=}128$ (1.00$\times$), and GEMM at $n{=}64$ (0.97$\times$). The first cause is waiting at small sizes. In the profiled role build of Cholesky at $n{=}64$ a PE
+%OLD spends 17\% of its time in tile operations, 13\% in the protocol and 70\% idle, as it waits for the panel of its level. The
+%OLD official rank-one kernel keeps every PE busy on one column at a time. The ratio rises to 1.00 at $n{=}128$ and to
+%OLD 1.19 at $n{=}256$. The second cause is the generated tile kernel. On GEMM at $n{=}64$ the generic path with
+%OLD generated tiles takes 17,271 cycles against 6,043 for WaferLLM. The GEMM rows of Table~\ref{tab:results}
+%OLD therefore use an emitter specific to the MeshGEMM structure, and the tile kernel is a replaceable module of the
+%OLD pipeline. The other 23 kernel rows come from the generic pipeline, and 21 of them are faster than the baseline.
+% [2026-12-07 lcq] 7.2: the "Kernels." lead is removed (the whole subsection is about kernels); the three mechanisms
+% and the small-size paragraph get bold leads that follow the insight of Section 1 (placement determines communication).
+The generated code is faster than the baseline in 23 of the 26 measured kernel configurations, and the median
+speedup over all 26 is 1.30$\times$. In the 22 configurations with a common timing window the speedups reach
+5.92$\times$. The four SpMM rows compare against CereSpMM's own timers and range from 6.98 to 14.72$\times$.
+Three mechanisms produce these gains.
+\lcq{(1)~\textbf{The search fits the placement to the data.}} HLRS holds one
+row strip per PE, so its heaviest strip sets its time. On dwt\_512 its PEs take from 156 to 21,915 cycles, and the
+searched design, a nonzero-balanced cut after a reordering, takes 3,700 (5.92$\times$); on R-MAT the factor is
+4.30.
+\lcq{(2)~\textbf{Messages derived from the homes move whole blocks, and the role carrier keeps the code size constant.}}
+The official Cholesky sends one message per rank-one
+step, so its message count grows with $n$. The generated schedule works on $8{\times}8$ blocks and sends one panel
+per level. The role carrier links it at $n{=}256$, where Cholesky reaches 1.19$\times$ and LU 1.56$\times$.
+\lcq{(3)~\textbf{The lowering fuses the reduction into blocking stream operations.}}
+%OLD A GEMV package is straight-line code on every PE, and the searched
+%OLD tree takes 220 cycles against 258 for MeshGEMV. On GEMM at $256^2$ PEs the 2.5D member of the closure reaches
+%OLD 1.43$\times$.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+%OLD \lcq{A GEMV package is straight-line code, and the searched tree takes 220 cycles against 258 for MeshGEMV. On GEMM at $256^2$ PEs the 2.5D member reaches 1.43$\times$.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+%OLD \lcq{GEMV is straight-line code, and its searched tree takes 220 cycles against 258 for MeshGEMV. On GEMM at $256^2$ PEs the 2.5D member reaches 1.43$\times$.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{GEMV is straight-line code, and its searched tree takes 220 cycles against 258 for MeshGEMV. The 2.5D GEMM on $256^2$ PEs reaches 1.43$\times$.}
+
+\lcq{\textbf{Small problems.} The baseline leads in three kernel configurations: Cholesky at $n{=}64$ (0.54$\times$) and at $n{=}128$ (1.00$\times$), and GEMM at $n{=}64$ (0.97$\times$).}
+The first cause is waiting at small sizes. In the profiled role build of Cholesky at $n{=}64$ a PE
 spends 17\% of its time in tile operations, 13\% in the protocol and 70\% idle, as it waits for the panel of its level. The
-official rank-one kernel keeps every PE busy on one column at a time. The ratio rises to 1.00 at $n{=}128$ and to
-1.19 at $n{=}256$. The second cause is the generated tile kernel. On GEMM at $n{=}64$ the generic path with
+official rank-one kernel keeps every PE busy on one column at a time.
+% [2026-12-07 lcq] Removed (in Table 4): The ratio rises to 1.00 at $n{=}128$ and to 1.19 at $n{=}256$.
+The second cause is the generated tile kernel. On GEMM at $n{=}64$ the generic path with
 generated tiles takes 17,271 cycles against 6,043 for WaferLLM. The GEMM rows of Table~\ref{tab:results}
 therefore use an emitter specific to the MeshGEMM structure, and the tile kernel is a replaceable module of the
 pipeline. The other 23 kernel rows come from the generic pipeline, and 21 of them are faster than the baseline.
@@ -884,9 +926,17 @@ pipeline. The other 23 kernel rows come from the generic pipeline, and 21 of the
 % \end{figure}
 
 This section tests the claim of Section~\ref{sec:closure}: the extractor finds designs in the closure that the
-enumeration does not contain and that run faster. On the two matrices measured on the CS-3 the extracted design beats the
-best enumerated one, by 11.7 and 5.4\%, and all seven sparse designs of Table~\ref{tab:results} that come
-from a measured top four are extracted designs.
+enumeration does not contain and that run faster. 
+%OLD On the two matrices measured on the CS-3 the extracted design beats the
+%OLD best enumerated one, by 11.7 and 5.4\%,
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{On both matrices measured on the CS-3 the extracted design beats the best enumerated one by 11.7 and 5.4\%,}
+%OLD and all seven sparse designs of Table~\ref{tab:results} that come
+%OLD from a measured top four are extracted designs.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+%OLD \lcq{and all seven sparse designs of Table~\ref{tab:results} picked from a measured top four are extracted.}
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{and all seven sparse designs of Table~\ref{tab:results} from a measured top four are extracted.}
 
 \textbf{Extracted against enumerated.}
 % Each pair runs the extracted design and the best enumerated design on the same matrix, grid and timing window (Figure~\ref{fig:search}).
@@ -906,7 +956,10 @@ when the matrix is used in its given order.
 % Table~\ref{tab:steps} follows the model cycles of the SpMV design through
 % these steps on the five $8{\times}8$ matrices of Table~\ref{tab:results}.
 \lcq{Table~\ref{tab:steps} follows the model cycles of the SpMV design through these steps on five matrices of Table~\ref{tab:results}.}
-The reordering gives the largest step.
+%OLD The reordering gives the largest step.
+%OLD 
+% [2026-12-07 lcq] Reviewer point, answered in text.
+\lcq{The reordering gives the largest step. It is identity I4, so the search chooses it, and the selected design of every matrix is reordered.}
 The extractor gains 1 to 33\% in the given order and up to 2\% after the reordering.
 
 \begin{table}[t]
@@ -1074,7 +1127,10 @@ so it can stand in for the hardware in this last step.
 \textbf{Lowering choices.}
 The emitter switches of Section~\ref{sec:two-carriers} ran as A/B pairs on Cholesky at $n{=}128$. Hoisted
 descriptors save 3.0\% of the cycles and pass-through routes 2.4\%. The direct completion protocol ties on
-Cholesky and costs 12\% on GEMV and 4.8\% on the stencil, so the generator selects it per kernel. The role carrier
+Cholesky and costs 12\% on GEMV and 4.8\% on the stencil,
+%OLD so the generator selects it per kernel.
+% [2026-12-07 lcq] Reviewer point, answered in text.
+\lcq{so the generator selects it per kernel. Each pair changes one switch, so these pairs ablate the lowering.} The role carrier
 takes 1.14 to 1.15$\times$ the cycles of the unrolled carrier at $n{=}64$ and $n{=}128$, where both link, and it is
 the carrier that links at $n{=}256$.
 
@@ -1105,7 +1161,9 @@ seconds together.
 \lcq{The input of a kernel holds 4 to 9 lines.}
 % The hand-written baselines hold 210 to 606 lines of CSL, and the Tungsten applications 179 to 243 lines, without blank and comment lines.
 \lcq{The hand-written baselines hold 210 to 606 lines of CSL, without blank and comment lines.}
-From these inputs \sys generates packages of 1,585 to 30,600 lines of CSL.
+%OLD From these inputs \sys generates packages of 1,585 to 30,600 lines of CSL.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{From them \sys generates 1,585 to 30,600 lines of CSL.}
 
 %OLD In short, a few lines of input replace hundreds of lines of hand-written code, and the timed kernel packages are
 %OLD ready in under half a minute.

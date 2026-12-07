@@ -83,7 +83,9 @@ it (\S\ref{sec:forms}).}
 
     % \textbf{User decisions} &
     \textbf{\lcq{Design choices}} &
-    \textbf{Kernels in this paper} &
+    %OLD \textbf{Kernels in this paper} &
+% [2026-12-07 lcq] Reviewer point, answered in text.
+\textbf{\lcq{Evaluated kernels}} &
     \textbf{Untested kernels} \\
 
     \midrule
@@ -152,10 +154,16 @@ blocks determine the communication between PEs (Figure~\ref{fig:mapping}).}
 
 \begin{definition}
 A \term{block DAG with homes} is a tuple $G=(\mathcal{B},\mathcal{O},E,\fn{home})$. $\mathcal{B}$ is a set of
-blocks; the block $(A,i,j)$ is the tile of tensor $A$ in block row $i$ and block column $j$. $\mathcal{O}$ is a set
-of operations, each with a name, input blocks and output blocks. The edges $E\subseteq\mathcal{O}\times\mathcal{O}$
-order the operations by their reads and writes, in-place updates included. The function
-$\fn{home}:\mathcal{B}\to[0,h)\times[0,w)$ maps each block to a PE of the $h{\times}w$ grid.
+blocks; the block $(A,i,j)$ is the tile of tensor $A$ in block row $i$ and block column $j$. 
+%OLD $\mathcal{O}$ is a set
+%OLD of operations, each with a name, input blocks and output blocks. The edges $E\subseteq\mathcal{O}\times\mathcal{O}$
+%OLD order the operations by their reads and writes, in-place updates included.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{$\mathcal{O}$ is a set of operations, each with a name, inputs and outputs. The edges $E\subseteq\mathcal{O}\times\mathcal{O}$ order the operations by reads and writes, in-place updates included.} The function
+
+%OLD $\fn{home}:\mathcal{B}\to[0,h)\times[0,w)$ maps each block to a PE of the $h{\times}w$ grid.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{$\fn{home}:\mathcal{B}\to[0,h)\times[0,w)$ maps each block to a PE of the grid.}
 \end{definition}
 
 % [2026-12-07] T10-style revision; previous text:
@@ -247,7 +255,10 @@ Cholesky, for example, loops over the panel index $k$, factors the diagonal bloc
 The builder instantiates the loops for a given block count and obtains the DAG. For the supported recurrences, the
 \term{level} of each statement, its position in the dependency order of the DAG, has an affine expression in the
 loop variables.
-Given its own coordinates, a PE can therefore evaluate which statements it executes at each level, which keeps the program size constant as the matrix grows.
+Given its own coordinates, a PE can therefore evaluate which statements it executes at each level, 
+%OLD which keeps the program size constant as the matrix grows.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{so the program size stays constant.}
 
 % [2026-12-07] Figure 4 moved into 4.2 so that it prints in the right column of page 5 so that it floats to page 5.
 \begin{figure}[t]
@@ -266,8 +277,11 @@ The hard part of a hand-written stencil is this exchange, where sender and recei
 \wq{\sys derives both sides from one layout. A \term{frame} holds a tile and its \term{ghost ring}, the storage for
 neighboring cells, and a halo exchange is a message between a view of the sender's frame and a view of the
 receiver's frame.}
-The two-step body is one DAG, and the schedule repeats it $T/2$ times. The column mapping of the 3D Jacobi kernel is
-a schedule template written in the same form.
+The two-step body is one DAG, and the schedule repeats it $T/2$ times. 
+%OLD The column mapping of the 3D Jacobi kernel is
+%OLD a schedule template written in the same form.
+% [2026-12-07 lcq] Tightened to remove a short last line.
+\lcq{The column mapping of 3D Jacobi is a schedule template in the same form.}
 
 %OLD The three forms make different dependencies explicit. Index statements express products and reductions, block
 %OLD recurrences express dependencies across \wq{panels}, and stencil equations express repeated updates and
