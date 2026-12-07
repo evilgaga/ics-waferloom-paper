@@ -14,7 +14,7 @@
 % P0 (new): adoption trend in industry, science and DOE.
 % [2026-12-07 lcq] Restructure: P0 shortened to two sentences. Previous text:
 %OLD Wafer-scale computing has moved from an architectural curiosity to production infrastructure. In industry, OpenAI has agreed to deploy 750\,MW of Cerebras wafer-scale systems for inference~\cite{openai-cerebras}, and AWS is bringing them into its own data centers~\cite{cerebras-s1}. In science, wafer-scale codes for seismic processing~\cite{kaust-gb23} and molecular dynamics~\cite{santos-md} were Gordon Bell Prize finalists in 2023 and 2024, and Sandia, Lawrence Livermore, and Los Alamos share four CS-3 systems~\cite{sandia-kingfisher}. The Department of Energy has also signed an agreement with Cerebras~\cite{doe-mou} that covers software and programming models.
-\lcq{Wafer-scale computing has become production infrastructure. OpenAI has agreed to deploy 750\,MW of Cerebras wafer-scale systems for inference~\cite{openai-cerebras}, wafer-scale codes for seismic processing~\cite{kaust-gb23} and molecular dynamics~\cite{santos-md} were Gordon Bell Prize finalists, and three DOE laboratories share four CS-3 systems~\cite{sandia-kingfisher}.}
+\lchen{Wafer-scale computing is increasingly being adopted for AI and HPC workloads. }\lcq{OpenAI has agreed to deploy 750\,MW of Cerebras wafer-scale systems for inference~\cite{openai-cerebras}, wafer-scale codes for seismic processing~\cite{kaust-gb23} and molecular dynamics~\cite{santos-md} were Gordon Bell Prize finalists, and three DOE laboratories share four CS-3 systems~\cite{sandia-kingfisher}.}
 
 % [2026-12-06] Figure 1 (fig:wse), moved here from Section 2.1 so that it prints on the first page.
 \begin{figure}[t]
@@ -35,13 +35,15 @@
 
 % [2026-12-07 lcq] Restructure (tension, observation, insight). P1, P1b and P1c below are replaced by the four \lcq
 % paragraphs that follow them; their previous text is kept as %OLD comments.
-\lcq{The Cerebras CS-3~\cite{cerebras-cs3} puts about 900,000 processing elements (PEs) and 44\,GB of memory on one wafer~\cite{cerebras-wse3}, yet every kernel on it is a hand-made design.}
-\lcq{Each PE has 48\,KB of memory, a core and a router, and the routes and colors (virtual channels) of the fabric are fixed before the run.}
-\lcq{A program in the Cerebras Software Language (CSL) therefore fixes the partition of every operand, the routes, the queues, the message protocol and the arithmetic of every PE.}
-\lcq{The sparse product shows the cost.}
-\lcq{Four published designs of the sparse matrix-vector and matrix-matrix products (SpMV and SpMM) exist~\cite{csl-examples,hlrs-spmv,cerespmm,shah-spmm}, and they differ in how they distribute the operands and how they reduce the partial results (\S\ref{sec:motivation}).}
-\lcq{Each serves the inputs its authors had in mind, and a new matrix, grid or operation starts a new design.}
-\lcq{The compilers for the WSE fix one mapping per class of program~\cite{spada,wse-stencil,p3z} or tune a kernel that a person has written~\cite{fabrica}.}
+\lchen{Despite its growing adoption, efficiently mapping computations onto wafer-scale architectures remains challenging. }
+\lchen{The Cerebras CS-3~\cite{cerebras-cs3} puts about 900,000 processing elements (PEs) and 44\,GB of memory on a single wafer~\cite{cerebras-wse3}. Programming in the Cerebras Software Language (CSL) requires explicit decisions about data partitioning, computation placement, communication routing, and message protocols. Sparse matrix computations illustrate this challenge. Four published designs for sparse matrix-vector and matrix-matrix multiplication (SpMV and SpMM)~\cite{csl-examples,hlrs-spmv,cerespmm,shah-spmm} differ in how they distribute the operands and reduce partial results (\S\ref{sec:motivation}). Each design is tailored to specific input characteristics, and changes in the matrix, grid, or operation may require a new design. The compilers for the WSE fix one mapping per class of program~\cite{spada,wse-stencil,p3z} or tune a manually written kernels~\cite{fabrica}.}
+% \lcq{The Cerebras CS-3~\cite{cerebras-cs3} puts about 900,000 processing elements (PEs) and 44\,GB of memory on one wafer~\cite{cerebras-wse3}, yet every kernel program on it is a hand-made design.}
+% \lcq{Each PE has 48\,KB of memory, a core and a router, and the routes and colors (virtual channels) of the fabric are fixed before the run.}
+% \lcq{A program in the Cerebras Software Language (CSL) therefore fixes the partition of every operand, the routes, the queues, the message protocol and the arithmetic of every PE.}
+% \lcq{The sparse product shows the cost.}
+% \lcq{Four published designs of the sparse matrix-vector and matrix-matrix products (SpMV and SpMM) exist~\cite{csl-examples,hlrs-spmv,cerespmm,shah-spmm}, and they differ in how they distribute the operands and how they reduce the partial results (\S\ref{sec:motivation}).}
+% \lcq{Each serves the inputs its authors had in mind, and a new matrix, grid or operation starts a new design.}
+% \lcq{The compilers for the WSE fix one mapping per class of program~\cite{spada,wse-stencil,p3z} or tune a kernel that a person has written~\cite{fabrica}.}
 
 \lcq{We observe that the four published designs are one program.}
 \lcq{A product on block ranges admits six algebraic identities: a column split, a row split, the commutation of an add, a permutation, a transpose and a segment split of the reduced vector.}
