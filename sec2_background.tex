@@ -100,14 +100,18 @@ a reordering takes 3,700 (\S\ref{sec:eval-hand}). The best partition also change
 packages on the power-law matrix plaw12, the uniform cut takes 11,555 cycles, the nonzero-balanced cut 9,087 and
 the cut after the reordering 7,238. A hand-written design cannot follow these differences without a rewrite.}
 
-\wq{\textbf{A fixed communication pattern ties the code to the algorithm.} On the WSE every message needs a route, a
-color and an input queue, and all of them are fixed at compile time (\S\ref{sec:wse}). A change of the reduction
-order or of the placement of an operand therefore changes the routes, the colors, the queues and the program of
-every PE. The four published sparse-product designs differ in exactly these two choices, the distribution of the
-operands and the reduction of the partial results, and each one was derived and coded by hand. Existing compilers do
-not reach the other choices, because each fixes the algorithm and its mapping.}
+%OLD \wq{\textbf{A fixed communication pattern ties the code to the algorithm.} On the WSE every message needs a route, a
+%OLD color and an input queue, and all of them are fixed at compile time (\S\ref{sec:wse}). A change of the reduction
+%OLD order or of the placement of an operand therefore changes the routes, the colors, the queues and the program of
+%OLD every PE. The four published sparse-product designs differ in exactly these two choices, the distribution of the
+%OLD operands and the reduction of the partial results, and each one was derived and coded by hand. Existing compilers do
+%OLD not reach the other choices, because each fixes the algorithm and its mapping.}
+% [2026-12-07 lcq] Shortened: the four designs are already compared in Section 1 and above.
+\lcq{\textbf{A fixed communication pattern ties the code to the algorithm.} On the WSE every message needs a route, a color and an input queue, all fixed at compile time (\S\ref{sec:wse}). A new reduction order or a new placement of an operand therefore changes the routes, the colors, the queues and the program of every PE.}
 
-\wq{To quantify the gap, we price the equivalent designs of one small sparse product with the cost model of
-\sys. The five designs compute the same result, and their predicted cycles range from 2,339 to 5,132
-(Figure~\ref{fig:example}). We show in \S\ref{sec:idea-search} how \sys searches these designs and in \S\ref{sec:overview} how it
-generates the code of the selected one.}
+%OLD \wq{To quantify the gap, we price the equivalent designs of one small sparse product with the cost model of
+%OLD \sys. The five designs compute the same result, and their predicted cycles range from 2,339 to 5,132
+%OLD (Figure~\ref{fig:example}). We show in \S\ref{sec:idea-search} how \sys searches these designs and in \S\ref{sec:overview} how it
+%OLD generates the code of the selected one.}
+% [2026-12-07 lcq] One sentence; the cycle counts of the five designs appear in Section 3.2.
+\lcq{Figure~\ref{fig:example} prices five equivalent designs of one small sparse product with the cost model of \sys, and their predicted cycles differ by up to $2.2{\times}$ (\S\ref{sec:idea-search}).}

@@ -7,12 +7,14 @@
 \label{sec:discussion}
 \label{sec:eval-discussion}
 
-\textbf{Search space.}
-The closure is built from identities taken from prior knowledge. Decades of work on dense and sparse linear
-algebra supply these rules, and six of them cover the published WSE designs (Section~\ref{sec:members}). Other
-domains, such as data compression or the special operators of an LLM, extend the closure with new identities.
-Each new identity enters the e-graph as one rewrite rule. The cost model and the compiler work on the block DAG
-and stay as they are.
+%OLD \textbf{Search space.}
+%OLD The closure is built from identities taken from prior knowledge. Decades of work on dense and sparse linear
+%OLD algebra supply these rules, and six of them cover the published WSE designs (Section~\ref{sec:members}). Other
+%OLD domains, such as data compression or the special operators of an LLM, extend the closure with new identities.
+%OLD Each new identity enters the e-graph as one rewrite rule. The cost model and the compiler work on the block DAG
+%OLD and stay as they are.
+% [2026-12-07 lcq] Shortened.
+\lcq{\textbf{Search space.} The six identities come from decades of work on dense and sparse linear algebra, and they cover the published WSE designs (Section~\ref{sec:members}). Other domains, such as data compression or the special operators of an LLM, add identities as rewrite rules of the e-graph, and the cost model and the compiler stay as they are.}
 
 \textbf{Code size for irregular computations.}
 For an irregular computation such as a sparse product, the schedule of a PE follows the nonzero pattern. The
@@ -20,15 +22,17 @@ compiler emits the unrolled carrier, and every PE receives its own program file.
 grid, and at large scale these files repeat much of the same code. The role carrier keeps the code size constant
 for regular computations (Section~\ref{sec:two-carriers}). Its extension to sparse products is future work.
 
-\textbf{Optimality of the selected design.}
-The search selects the best candidate under the cost model. Its space holds the designs that the six identities
-derive, among them the published designs (Section~\ref{sec:members}). Two factors set the distance between the
-selected design and the optimum. The first is the accuracy of the cost model. The model separates two candidates
-when their gap exceeds its error (Section~\ref{sec:eval-model}). The second is the structure of the cost. The
-time of a wafer program is set by its slowest PE, and the time of a PE depends on the other PEs. A PE waits for
-their data and shares links with its neighbors. The best design of the whole is therefore a joint choice across
-all parts. The extractor uses a simplified cost that composes over the parts (Section~\ref{sec:extract}). An
-exact search prices every member of the closure, and their number grows exponentially with the grid.
+%OLD \textbf{Optimality of the selected design.}
+%OLD The search selects the best candidate under the cost model. Its space holds the designs that the six identities
+%OLD derive, among them the published designs (Section~\ref{sec:members}). Two factors set the distance between the
+%OLD selected design and the optimum. The first is the accuracy of the cost model. The model separates two candidates
+%OLD when their gap exceeds its error (Section~\ref{sec:eval-model}). The second is the structure of the cost. The
+%OLD time of a wafer program is set by its slowest PE, and the time of a PE depends on the other PEs. A PE waits for
+%OLD their data and shares links with its neighbors. The best design of the whole is therefore a joint choice across
+%OLD all parts. The extractor uses a simplified cost that composes over the parts (Section~\ref{sec:extract}). An
+%OLD exact search prices every member of the closure, and their number grows exponentially with the grid.
+% [2026-12-07 lcq] Shortened.
+\lcq{\textbf{Optimality of the selected design.} The search selects the best candidate under the cost model. Two factors set its distance to the optimum. The first is the error of the model (Section~\ref{sec:eval-model}). The second is the structure of the cost: the slowest PE sets the time of a program and waits for the data of its neighbors, so the best design is a joint choice across all PEs. The extractor composes a simplified cost over the parts (Section~\ref{sec:extract}), because an exact search grows exponentially with the grid.}
 
 \textbf{Extensions of the search and the model.}
 The extractor covers the reduction trees and the cuts of the sparse kernels, and the dense kernels and the stencils
@@ -41,8 +45,10 @@ are its next targets.
 % Tile-kernel constants fit on the stencil applications price their flat sweeps and the scalar statements of small tiles.
 \lcq{Two terms extend the cost model.}
 A pipelining-depth term, fit on the top-four candidates, ranks
-the extracted designs first. A placement term prices the mirror band. The memory estimate is a further target, as
-five two-layer candidates passed the estimate and exceeded the memory of a PE at link time.
+%OLD the extracted designs first. A placement term prices the mirror band. The memory estimate is a further target, as
+%OLD five two-layer candidates passed the estimate and exceeded the memory of a PE at link time.
+% [2026-12-07 lcq] Memory-estimate sentence removed to keep a margin under 11 pages.
+the extracted designs first. A placement term prices the mirror band.
 
 % \textbf{Static patterns.}
 \textbf{\lcq{Static patterns and portability.}}

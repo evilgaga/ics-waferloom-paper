@@ -23,14 +23,19 @@
 % representation, the \term{block DAG with homes}. Its key property is that placement determines communication. The
 % user states how blocks map to PEs, and the builder derives every message from that map. Each form also exposes the
 % mapping choices of its class as parameters of the search (Table~\ref{tab:frontends}).
-\wq{To generate a WSE program, \sys must know where every block lives and which blocks move between PEs. Users,
-however, do not think of their kernels in these terms: a sparse or dense product is a sum over index ranges, a
-factorization is a sequence of block updates that depend on earlier panels, and a stencil application is a time
-loop over a grid. \sys therefore gives each class its own input form, and the Block Dataflow Builder
-(stage~\stg{1} of Figure~\ref{fig:pipeline}) lowers all three into one representation, the \term{block DAG with
-homes}. Its key property is that placement determines communication: the user states how blocks map to PEs, and the
-builder derives every message from that map. Each form also exposes the mapping choices of its class as parameters
-of the search (Table~\ref{tab:frontends}).}
+%OLD \wq{To generate a WSE program, \sys must know where every block lives and which blocks move between PEs. Users,
+%OLD however, do not think of their kernels in these terms: a sparse or dense product is a sum over index ranges, a
+%OLD factorization is a sequence of block updates that depend on earlier panels, and a stencil application is a time
+%OLD loop over a grid. \sys therefore gives each class its own input form, and the Block Dataflow Builder
+%OLD (stage~\stg{1} of Figure~\ref{fig:pipeline}) lowers all three into one representation, the \term{block DAG with
+%OLD homes}. Its key property is that placement determines communication: the user states how blocks map to PEs, and the
+%OLD builder derives every message from that map. Each form also exposes the mapping choices of its class as parameters
+%OLD of the search (Table~\ref{tab:frontends}).
+% [2026-12-07 lcq] Halved; the property is stated in Section 3.1.
+\lcq{To generate a WSE program, \sys must know where every block lives.}
+\lcq{Users think of a product as a sum over index ranges, of a factorization as block updates that depend on earlier panels, and of a stencil application as a time loop over a grid.}
+\lcq{\sys gives each class its own input form, and the Block Dataflow Builder (stage~\stg{1} of Figure~\ref{fig:pipeline}) lowers all three into one \term{block DAG with homes}, from which every message follows (\S\ref{sec:example}).}
+\lcq{Each form exposes the mapping choices of its class as parameters of the search (Table~\ref{tab:frontends}).}
 \lcq{The user gives an initial design, and the search rewrites the choices of an index statement and of a block recurrence.}
 \lcq{For a stencil equation, the generator folds the periodic axes and picks the form of each tile kernel.}
 \lcq{The fold tree of a recurrence adds the partials of its layers (Section~\ref{sec:extract}), and the column mapping of 3D Jacobi places one $z$ column on each PE.}
@@ -180,13 +185,15 @@ an operand differs from the home of its operation.
 % A change of homes is thus a change of communication. The SUMMA and chain forms of the running example differ in
 % their block coordinates and reduction groupings, and so in their messages (panels b and a of
 % Figure~\ref{fig:mapping}).
-\wq{\textbf{Placement determines communication.} The invariants turn a placement into messages. In the running
-example, the product of $A_{ij}$ and $B_j$ runs at PE $(i, j)$, so $B_j$ travels down column $j$ from its home in
-row~0, and the partial result of PE $(i, 1)$ travels to PE $(i, 0)$ for the add (Figure~\ref{fig:mapping}a). Each
-dashed red block in the figure is a copy of~(H1), and each red arrow is a message of~(H3). The user writes neither
-message. A change of homes is thus a change of communication: the SUMMA form differs from the chain form of the
-input only in its block coordinates and reduction grouping, and it needs eight messages instead of four
-(Figure~\ref{fig:mapping}b).}
+%OLD \wq{\textbf{Placement determines communication.} The invariants turn a placement into messages. In the running
+%OLD example, the product of $A_{ij}$ and $B_j$ runs at PE $(i, j)$, so $B_j$ travels down column $j$ from its home in
+%OLD row~0, and the partial result of PE $(i, 1)$ travels to PE $(i, 0)$ for the add (Figure~\ref{fig:mapping}a). Each
+%OLD dashed red block in the figure is a copy of~(H1), and each red arrow is a message of~(H3). The user writes neither
+%OLD message. A change of homes is thus a change of communication: the SUMMA form differs from the chain form of the
+%OLD input only in its block coordinates and reduction grouping, and it needs eight messages instead of four
+%OLD (Figure~\ref{fig:mapping}b).}
+% [2026-12-07 lcq] Shortened; the running example is described in Section 3.1.
+\lcq{\textbf{Placement determines communication.} In Figure~\ref{fig:mapping}a, each dashed red block is a copy of~(H1) and each red arrow is a message of~(H3). The SUMMA form differs from the input only in its block coordinates and reduction grouping, and it needs eight messages in place of four (Figure~\ref{fig:mapping}b).}
 
 % [2026-12-07] Listing 1 moved here so that it floats to page 5.
 \begin{lstlisting}[float=t,language=WLspec,label=lst:forms,caption={The three input forms: the running example (1), blocked Cholesky (2) and the 9-point heat equation (3).}]
@@ -262,9 +269,10 @@ receiver's frame.}
 The two-step body is one DAG, and the schedule repeats it $T/2$ times. The column mapping of the 3D Jacobi kernel is
 a schedule template written in the same form.
 
-The three forms make different dependencies explicit. Index statements express products and reductions, block
-recurrences express dependencies across \wq{panels}, and stencil equations express repeated updates and
-halo exchanges. All three construct the same block DAG with homes, and the invariants H1 to H3 hold for each.
+%OLD The three forms make different dependencies explicit. Index statements express products and reductions, block
+%OLD recurrences express dependencies across \wq{panels}, and stencil equations express repeated updates and
+%OLD halo exchanges. All three construct the same block DAG with homes, and the invariants H1 to H3 hold for each.
+% [2026-12-07 lcq] Paragraph removed to save space.
 
 % ---- [2026-12-05] previous text of this file, kept for reference ----
 %% Section 4: Front ends (stage 1 of Figure 1).  ICS format (ACM sigconf, 11 pages, no appendix).

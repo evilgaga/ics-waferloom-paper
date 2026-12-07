@@ -106,7 +106,8 @@
 \lcq{Wafer-scale engines offer massive parallelism and on-chip bandwidth, but a program for the Cerebras CS-3 fixes by hand the data placement, the routes, the message protocol and the kernel of every processing element (PE).}
 \wq{The published designs of even one operation, the sparse product, differ in how they distribute operands and reduce partial results, and each was derived for particular inputs.}
 \wq{We present \sys, a hardware-aware search and compiler for static block-structured computations on the CS-3.}
-\wq{The key idea of \sys is to treat the design of a wafer program as a correctness-preserving search over equivalent block dataflow programs.}
+% \wq{The key idea of \sys is to treat the design of a wafer program as a correctness-preserving search over equivalent block dataflow programs.}
+\lcq{On the WSE, placement determines communication, so \sys treats the design of a wafer program as a correctness-preserving search over equivalent block dataflow programs and the homes of their blocks.}
 \wq{Six algebraic identities on block ranges generate this space, and the four published sparse-product designs are members of it.}
 % \wq{A cost model calibrated on the CS-3 ranks the candidates that fit the register, memory, queue and color budgets of a PE, and a code generator emits CSL as a role program of constant code size with generated routes and protocols and LLM-generated tile kernels.}
 \lcq{A calibrated cost model ranks the candidates that fit a PE, and a code generator emits CSL of constant code size for regular computations, from 4 to 9 lines of input, where hand-written kernels take 210 to 606 lines.}
@@ -114,7 +115,9 @@
 \lcq{On seven kernels, \sys achieves a median speedup of 1.30$\times$ and up to 14.72$\times$ over the strongest published implementations.}
 % \wq{Its search finds designs that take up to 11.7\% fewer cycles than an enumeration, and the first candidate of its cost model is the fastest design in seven of ten configurations.}
 % (0bbdf0a) \wq{Its search finds designs that take up to 11.7\% fewer cycles than an enumeration, and the first candidate of its cost model is the fastest design in five of ten configurations and at most 21\% slower in the other five.}
-\lcq{Its search finds designs with up to 11.7\% fewer cycles than an enumeration, and measuring its four best candidates finds the fastest design in all ten configurations measured this way.}
+% [2026-12-07 lcq] Ranking claim restated against the baselines (batch13, batch19 pick_best). Previous:
+% \lcq{Its search finds designs with up to 11.7\% fewer cycles than an enumeration, and measuring its four best candidates finds the fastest design in all ten configurations measured this way.}
+\lcq{Its search finds designs with up to 11.7\% fewer cycles than an enumeration, and the first design of its cost model, chosen before any measurement, is faster than the strongest published implementation in 12 of 14 configurations.}
 \end{abstract}
 
 % [2026-12-06] CCS Concepts and Keywords removed from the first page on request; restore for the camera-ready.

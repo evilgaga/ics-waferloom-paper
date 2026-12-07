@@ -15,13 +15,17 @@
 \section{Identity Search Engine}
 \label{sec:closure}
 
-Each published design of a sparse product on the WSE was derived by hand for particular matrices. Each fixes one
-data layout, one reduction order and one communication pattern. An enumeration over named axes reaches only the
-combinations its author lists. The key insight of \sys is that these designs are members of one closure: six
-algebraic identities on block ranges generate all of them from the user's statement. The Identity Search Engine
-(stages~\stg{2} and~\stg{3} of Figure~\ref{fig:pipeline}) therefore searches this closure. It encodes the identities
-in an e-graph, extracts candidates with a dynamic program, maps each candidate by the invariants of
-Section~\ref{sec:dag}, and ranks the mapped candidates with one cost model.
+%OLD Each published design of a sparse product on the WSE was derived by hand for particular matrices. Each fixes one
+%OLD data layout, one reduction order and one communication pattern. An enumeration over named axes reaches only the
+%OLD combinations its author lists. The key insight of \sys is that these designs are members of one closure: six
+%OLD algebraic identities on block ranges generate all of them from the user's statement. The Identity Search Engine
+%OLD (stages~\stg{2} and~\stg{3} of Figure~\ref{fig:pipeline}) therefore searches this closure. It encodes the identities
+%OLD in an e-graph, extracts candidates with a dynamic program, maps each candidate by the invariants of
+%OLD Section~\ref{sec:dag}, and ranks the mapped candidates with one cost model.
+% [2026-12-07 lcq] Opening tied to the insight; the motivation is in Sections 1 and 2.2.
+\lcq{Section~\ref{sec:coreidea} reduced the design of a wafer program to two choices, the form of the computation and the homes of its blocks.}
+\lcq{The Identity Search Engine (stages~\stg{2} and~\stg{3} of Figure~\ref{fig:pipeline}) searches both.}
+\lcq{It encodes the six identities in an e-graph, extracts candidates with a dynamic program, maps each candidate by the invariants of Section~\ref{sec:dag}, and ranks the mapped candidates with one cost model.}
 
 The identities generate the implementation decisions of a block computation. The layout decisions are the cut
 points of every index and the block coordinates. The order decisions are the reduction trees, the reordering of the

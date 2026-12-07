@@ -47,9 +47,12 @@ In these systems the user or an empirical search selects the design. \sys derive
 identities and selects one with a cost model calibrated on the wafer.
 
 \paragraph{Search techniques.}
-\sys builds on equality saturation. An e-graph stores every term reachable by a set of rewrite rules and merges
-the terms that the rules prove equal~\cite{egg}, and egglog adds Datalog rules and a query language on top of
-it~\cite{egglog}. SPORES applies equality saturation to linear algebra expressions and selects the cheapest
+%OLD \sys builds on equality saturation. An e-graph stores every term reachable by a set of rewrite rules and merges
+%OLD the terms that the rules prove equal~\cite{egg}, and egglog adds Datalog rules and a query language on top of
+%OLD it~\cite{egglog}. SPORES
+% [2026-12-07 lcq] Shortened for page margin.
+\lcq{\sys builds on equality saturation: an e-graph merges the terms that a set of rewrite rules proves equal~\cite{egg}, and egglog adds Datalog rules~\cite{egglog}.}
+SPORES applies equality saturation to linear algebra expressions and selects the cheapest
 equivalent expression~\cite{spores}. \wq{Unity represents algebraic transformations and parallelization as substitutions on one parallel computation graph and optimizes them jointly for distributed DNN training~\cite{unity}; \sys makes the same joint move for block dataflow on the wafer.} \sys applies it to the distribution of a computation on the wafer and
 writes its six identities on block ranges as egglog rules. The saturated e-graph defines the search
 space and tests the membership of a published design (Section~\ref{sec:identities}). Equality saturation,

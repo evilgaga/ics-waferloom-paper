@@ -37,8 +37,9 @@ is about 1\,ns. The dense inputs are random matrices.
 % The stencils and the applications start from generated initial fields.
 \lcq{The stencils start from generated initial fields.}
 All values are f32, and
-Table~\ref{tab:results} marks the f16 workloads. These inputs cover uniform, power-law and structured nonzero
-distributions. Most configurations run on an $8{\times}8$ PE grid, the grid that the color scheme of the role
+Table~\ref{tab:results} marks the f16 workloads.
+% [2026-12-07 lcq] Removed: These inputs cover uniform, power-law and structured nonzero distributions.
+Most configurations run on an $8{\times}8$ PE grid, the grid that the color scheme of the role
 carrier covers (\wq{Section~\ref{sec:discussion}}).
 % [2026-12-06] Applications run on all 100x100 PEs (batch22, batch24).
 %OLD $256{\times}256$ grids.
@@ -154,31 +155,33 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
 \end{table}
 
 
-\textbf{c) Metrics.}
-We use three metrics.
-\begin{itemize}
-  \item \textbf{Performance.} (1)~Cycles: every PE counts the cycles from the entry of its kernel to its last
-  operation. The cycle
-% [2026-12-06] Per-step formula for the applications and the run counts; the own-timers mark is stated once, in a).
-%OLD   count of a run is the largest count over all PEs, and we report the median of three runs. The single-run window
-%OLD   covers one execution, and the steady-state window is the time per iteration after warm-up. We compare in the
-%OLD   single-run window, and Table~\ref{tab:results} marks the baselines that use their own timers.
-  count of a run is the largest count over all PEs, and every configuration reports the median of three runs. The
-  single-run window covers one execution, and the steady-state window is the time per iteration after warm-up.
-  % [2026-12-07 lcq] apps removed
-  % We compare the kernels in the single-run window.
-  \lcq{We compare in the single-run window.}
-  % For an application, the cycles of one step are $(c_{2T}-c_{T})/T$, where $c_{T}$ and $c_{2T}$ are the cycles of runs of $T$ and $2T$ steps at the slowest PE.
-  % This difference removes the loading and the drain of a run.
-  (2)~Speedup: the baseline cycles over our cycles.
+%OLD \textbf{c) Metrics.}
+%OLD We use three metrics.
+%OLD \begin{itemize}
+%OLD   \item \textbf{Performance.} (1)~Cycles: every PE counts the cycles from the entry of its kernel to its last
+%OLD   operation. The cycle
+%OLD % [2026-12-06] Per-step formula for the applications and the run counts; the own-timers mark is stated once, in a).
+%OLD %OLD   count of a run is the largest count over all PEs, and we report the median of three runs. The single-run window
+%OLD %OLD   covers one execution, and the steady-state window is the time per iteration after warm-up. We compare in the
+%OLD %OLD   single-run window, and Table~\ref{tab:results} marks the baselines that use their own timers.
+%OLD   count of a run is the largest count over all PEs, and every configuration reports the median of three runs. The
+%OLD   single-run window covers one execution, and the steady-state window is the time per iteration after warm-up.
+%OLD   % [2026-12-07 lcq] apps removed
+%OLD   % We compare the kernels in the single-run window.
+%OLD   \lcq{We compare in the single-run window.}
+%OLD   % For an application, the cycles of one step are $(c_{2T}-c_{T})/T$, where $c_{T}$ and $c_{2T}$ are the cycles of runs of $T$ and $2T$ steps at the slowest PE.
+%OLD   % This difference removes the loading and the drain of a run.
+%OLD   (2)~Speedup: the baseline cycles over our cycles.
 
-  \item \textbf{Generation cost.} We report the wall time of the search, of the code generation and of the checks, and the
-  size of the generated code in lines of CSL.
-  \item \textbf{Model accuracy.} We use two measures to evaluate how precisely our cost model
-  (Section~\ref{sec:cost}) predicts the performance: (1)~the root mean square of the log error,
-  $\sqrt{\frac{1}{K}\sum_{k=1}^{K}\ln^{2}(m_k/c_k)}$, where $m_k$ and $c_k$ are the model cycles and the measured
-  cycles of package $k$, and (2)~the rank that the model gives to the candidate with the fewest measured cycles.
-\end{itemize}
+%OLD   \item \textbf{Generation cost.} We report the wall time of the search, of the code generation and of the checks, and the
+%OLD   size of the generated code in lines of CSL.
+%OLD   \item \textbf{Model accuracy.} We use two measures to evaluate how precisely our cost model
+%OLD   (Section~\ref{sec:cost}) predicts the performance: (1)~the root mean square of the log error,
+%OLD   $\sqrt{\frac{1}{K}\sum_{k=1}^{K}\ln^{2}(m_k/c_k)}$, where $m_k$ and $c_k$ are the model cycles and the measured
+%OLD   cycles of package $k$, and (2)~the rank that the model gives to the candidate with the fewest measured cycles.
+%OLD \end{itemize}
+% [2026-12-07 lcq] Metrics as one paragraph.
+\lcq{\textbf{c) Metrics.} Every PE counts the cycles from the entry of its kernel to its last operation. A run reports the largest count over all PEs, and every configuration reports the median of three runs in the single-run window. The speedup is the baseline cycles over our cycles. The generation cost is the wall time of the search, the generation and the checks, and the size of the generated code in lines of CSL. The model accuracy is the root mean square of the log error (RMSLE) between the model cycles and the measured cycles, and the rank that the model gives to the candidate with the fewest measured cycles.}
 
 \subsection{\wq{End-to-end performance}}
 \label{sec:eval-hand}
@@ -935,21 +938,24 @@ The extractor gains 1 to 33\% in the given order and up to 2\% after the reorder
   \end{tabular*}
 \end{table}
 
-\textbf{Extracted designs in the final results.}
-The extractor also feeds the candidate pool of every sparse configuration in Table~\ref{tab:results}. For each
-configuration the search builds one pool from two sources. The enumeration contributes 24 points: two reduction
-trees, two row splits and three pipelining depths, with and without reordering. The extractor contributes the
-optima of its dynamic program, which covers every contiguous reduction tree (429 on eight columns), a depth of 1,
-2 or 4 per column and up to 28 cut points per column boundary; it runs under 18 settings of the model constants
-for each row split, and the distinct optima form 20 to 53 candidates. The model ranks the whole pool, 44 to 77
-candidates per configuration, and the four best distinct designs are measured. Seven sparse configurations report
-a design chosen this way: SpMV on d05, west0497 and dwt\_512, and the four SpMM configurations. Across them the
-search priced 437 candidates, 269 of them extracted, and measured 28. In all seven the fastest design is an
-extracted one. The model ranked an enumerated design first in four of them, west0497 and three of the SpMM
-configurations, and placed the extracted winner third or fourth. One shared pool, one model and four measured
-candidates therefore keep every extracted design in reach of the final result.
+%OLD \textbf{Extracted designs in the final results.}
+%OLD The extractor also feeds the candidate pool of every sparse configuration in Table~\ref{tab:results}. For each
+%OLD configuration the search builds one pool from two sources. The enumeration contributes 24 points: two reduction
+%OLD trees, two row splits and three pipelining depths, with and without reordering. The extractor contributes the
+%OLD optima of its dynamic program, which covers every contiguous reduction tree (429 on eight columns), a depth of 1,
+%OLD 2 or 4 per column and up to 28 cut points per column boundary; it runs under 18 settings of the model constants
+%OLD for each row split, and the distinct optima form 20 to 53 candidates. The model ranks the whole pool, 44 to 77
+%OLD candidates per configuration, and the four best distinct designs are measured. Seven sparse configurations report
+%OLD a design chosen this way: SpMV on d05, west0497 and dwt\_512, and the four SpMM configurations. Across them the
+%OLD search priced 437 candidates, 269 of them extracted, and measured 28. In all seven the fastest design is an
+%OLD extracted one. The model ranked an enumerated design first in four of them, west0497 and three of the SpMM
+%OLD configurations, and placed the extracted winner third or fourth. One shared pool, one model and four measured
+%OLD candidates therefore keep every extracted design in reach of the final result.
+% [2026-12-07 lcq] Shortened.
+\lcq{\textbf{Extracted designs in the final results.} The extractor also feeds the candidate pool of every sparse configuration in Table~\ref{tab:results}. The enumeration contributes 24 points, and the extractor contributes 20 to 53 distinct optima of its dynamic program under 18 settings of the model constants. The model ranks the pool of 44 to 77 candidates, and the four best distinct designs are measured. Across the seven sparse configurations chosen this way, the search priced 437 candidates, 269 of them extracted, and measured 28. In all seven the fastest design is an extracted one, and in four of them the model ranked it third or fourth.}
 
-In short, the closure contains faster designs than the enumeration, and the extractor finds them.
+%OLD In short, the closure contains faster designs than the enumeration, and the extractor finds them.
+% [2026-12-07 lcq] Summary sentence removed to save space.
 
 \subsection{Cost model accuracy}
 \label{sec:eval-model}
@@ -1040,12 +1046,15 @@ The search uses the model to rank, so the measure that matters is the rank the m
 %OLD first runs 21\% slower on west0497, 11\% slower on the SpMM on plaw12 with $N{=}8$ and 16\% slower on the SpMM
 %OLD on d05 with $N{=}8$. In the two $N{=}32$ SpMM configurations the model's first is again slower than a later
 %OLD candidate, by 14 and 2\%. All these misses
-the fewest measured cycles. In the ten configurations where all four candidates ran, that candidate is the
-model's first, or ties with it, in five. In the other five it is the model's third or fourth: the model's
-first runs 21\% slower on west0497, 16 and 14\% slower on the SpMM on d05 with $N{=}8$ and $N{=}32$, and 11 and
-2\% slower on the SpMM on plaw12 with $N{=}8$ and $N{=}32$.
+%OLD the fewest measured cycles. In the ten configurations where all four candidates ran, that candidate is the
+%OLD model's first, or ties with it, in five. In the other five it is the model's third or fourth: the model's
+%OLD first runs 21\% slower on west0497, 16 and 14\% slower on the SpMM on d05 with $N{=}8$ and $N{=}32$, and 11 and
+%OLD 2\% slower on the SpMM on plaw12 with $N{=}8$ and $N{=}32$.
+% [2026-12-07 lcq] Counts from batch13 and batch19 pick_best (12 configurations with four valid candidates).
+\lcq{the fewest measured cycles. In the twelve configurations where all four candidates ran, that candidate is the model's first in six, and the model's first runs 1.6\% slower on SpMV d05. In the other five it is the model's third or fourth: the model's first runs 21\% slower on west0497, 16 and 14\% slower on the SpMM on d05 with $N{=}8$ and $N{=}32$, and 11 and 2\% slower on the SpMM on plaw12 with $N{=}8$ and $N{=}32$.}
 % All these misses come from the pipelining depth, the third cause above.
 \lcq{All these misses come from the pipelining depth, the second cause above.}
+\lcq{The model's first design is still faster than the baseline in all five, and in 12 of the 14 configurations with measured candidates.}
 The search
 therefore measures the four best distinct designs and reports the fastest (Section~\ref{sec:eval-setup}), which
 recovers every miss in Table~\ref{tab:results}. The SDK simulator ranks the same candidates in the silicon order,
@@ -1056,7 +1065,8 @@ so it can stand in for the hardware in this last step.
 % [2026-12-07 lcq] apps removed
 % In short, the cost model ranks kernel designs well enough that measuring four candidates finds the fastest,
 % and it prices the tile kernels of the stencil applications up to 2.6 times their measured cycles.
-\lcq{In short, the cost model ranks kernel designs well enough that measuring four candidates finds the fastest.}
+%OLD \lcq{In short, the cost model ranks kernel designs well enough that measuring four candidates finds the fastest.}
+% [2026-12-07 lcq] Summary sentence removed to save space.
 
 \subsection{\wq{Lowering choices and generation cost}}
 \label{sec:eval-lowering}
@@ -1097,8 +1107,9 @@ seconds together.
 \lcq{The hand-written baselines hold 210 to 606 lines of CSL, without blank and comment lines.}
 From these inputs \sys generates packages of 1,585 to 30,600 lines of CSL.
 
-In short, a few lines of input replace hundreds of lines of hand-written code, and the timed kernel packages are
-ready in under half a minute.
+%OLD In short, a few lines of input replace hundreds of lines of hand-written code, and the timed kernel packages are
+%OLD ready in under half a minute.
+% [2026-12-07 lcq] Summary sentence removed to save space.
 
 % [2026-12-06] Summary paragraph removed in the exemplar restyle (each subsection ends with its own takeaway):
 % \textbf{Summary.}

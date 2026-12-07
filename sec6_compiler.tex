@@ -172,16 +172,20 @@ lies in the output, a scalar dot loop when that index is reduced, and a scalar m
 running example with the COO driver format, the kernel has one \code{@fmacs} of length $N$ per stored nonzero
 (Listing~\ref{lst:example}), and its cost formula gives the 58 cycles per nonzero of Section~\ref{sec:cost}.
 
-A storage-format \term{plugin} opens the statement kernels to new formats. It implements four methods: tile packing,
-CSL header decoding, CSL nonzero traversal and the matching Python traversal. The statement generator builds the
-kernels of every supported statement through this interface, so an LLM can propose a new format as one plugin file.
-A harness checks the packing round trip, executes the generated package and runs the CSL lint, and then compares the
-estimated cost with the built-in formats. Hardware measurements decide whether the format improves performance.
+%OLD A storage-format \term{plugin} opens the statement kernels to new formats. It implements four methods: tile packing,
+%OLD CSL header decoding, CSL nonzero traversal and the matching Python traversal. The statement generator builds the
+%OLD kernels of every supported statement through this interface, so an LLM can propose a new format as one plugin file.
+%OLD A harness checks the packing round trip, executes the generated package and runs the CSL lint, and then compares the
+%OLD estimated cost with the built-in formats. Hardware measurements decide whether the format improves performance.
+% [2026-12-07 lcq] Shortened.
+\lcq{A storage-format \term{plugin} of four methods, tile packing, CSL header decoding, CSL nonzero traversal and the matching Python traversal, adds a new format to every statement kernel, and the checks of Section~\ref{sec:verify} validate it.}
 
-Listing~\ref{lst:example} puts the stages together for PE$(1,0)$ of the running example. The program receives
-$B_0$, runs the product kernel, receives $P_{11}$ with the add fused into the receive, and ends. Each line follows
-from the member of Section~\ref{sec:example}: the routes and queues from its homes, the order from its schedule, and
-the kernel from its statement and the COO format.
+%OLD Listing~\ref{lst:example} puts the stages together for PE$(1,0)$ of the running example. The program receives
+%OLD $B_0$, runs the product kernel, receives $P_{11}$ with the add fused into the receive, and ends. Each line follows
+%OLD from the member of Section~\ref{sec:example}: the routes and queues from its homes, the order from its schedule, and
+%OLD the kernel from its statement and the COO format.
+% [2026-12-07 lcq] Shortened.
+\lcq{Listing~\ref{lst:example} shows the program of PE$(1,0)$ of the running example: it receives $B_0$, runs the product kernel and receives $P_{11}$ with the add fused into the receive.}
 
 \subsection{Verification}
 \label{sec:verify}
