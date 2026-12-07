@@ -485,18 +485,21 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
   % [2026-12-07 lcq] PEs column moved to Setup (Section 7.1).
   \centering
   % [2026-12-07 lcq] Speedup colour: faster in bold dark green, not faster in gray; cycle counts unbolded.
+  % [2026-12-07 lcq] Alternate kernel groups shaded with \rowcolor.
   \newcommand{\up}[1]{\textcolor{green!45!black}{\textbf{#1\boldmath$\times$}}}
   \newcommand{\dn}[1]{\textcolor{black!55}{#1$\times$}}
   \footnotesize
   \setlength{\tabcolsep}{2pt}
 
-  \begin{tabular*}{\columnwidth}{
-    @{\extracolsep{\fill}}
-    ll
-    r<{\hspace{7pt}}
-    r<{\hspace{4pt}}
-    r
-    @{}}
+%OLD  \begin{tabular*}{\columnwidth}{
+%OLD    @{\extracolsep{\fill}}
+%OLD    ll
+%OLD    r<{\hspace{7pt}}
+%OLD    r<{\hspace{4pt}}
+%OLD    r
+%OLD    @{}}
+  % [2026-12-07 lcq] tabularx: row colour spans the whole row.
+  \begin{tabularx}{\columnwidth}{@{}l<{\hspace{6pt}}l>{\raggedleft\arraybackslash}X<{\hspace{7pt}}>{\raggedleft\arraybackslash}X<{\hspace{4pt}}>{\raggedleft\arraybackslash}X@{}}
 
     \toprule
 
@@ -523,16 +526,19 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
 
     \addlinespace[2pt]
 
+    \rowcolor{black!7}
     \textbf{LU}
     & $n{=}64$
 % [2026-12-06] Table markers reduced to the own-timers mark.
 %OLD    & 80,184\rlap{$^\dagger$} & 51,852 & 1.55 \\
 %OLD     & 80,184 & \textbf{51,852} & \textbf{1.55\boldmath$\times$} \\
     & 80,184 & 51,852 & \up{1.55} \\
+    \rowcolor{black!7}
     & $n{=}128$
 %OLD    & 340,230\rlap{$^\dagger$} & 177,134 & 1.92 \\
 %OLD     & 340,230 & \textbf{177,134} & \textbf{1.92\boldmath$\times$} \\
     & 340,230 & 177,134 & \up{1.92} \\
+    \rowcolor{black!7}
     & $n{=}256$
 %OLD    & 1,676,990\rlap{$^{\dagger\P}$} & 1,073,370 & 1.56 \\
 %OLD     & 1,676,990 & \textbf{1,073,370} & \textbf{1.56\boldmath$\times$} \\
@@ -556,13 +562,16 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
 
     \addlinespace[2pt]
 
+    \rowcolor{black!7}
     \textbf{GEMV (f16)}
     & $64{\times}64$
 %OLD     & 258 & \textbf{220} & \textbf{1.17\boldmath$\times$} \\
     & 258 & 220 & \up{1.17} \\
+    \rowcolor{black!7}
     & $256{\times}256$
 %OLD     & 644 & \textbf{604} & \textbf{1.07\boldmath$\times$} \\
     & 644 & 604 & \up{1.07} \\
+    \rowcolor{black!7}
     & $256{\times}256$\rlap{$^\dagger$}
 %OLD     & 404 & \textbf{351} & \textbf{1.15\boldmath$\times$} \\
     & 404 & 351 & \up{1.15} \\
@@ -594,17 +603,21 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
 
     \addlinespace[2pt]
 
+    \rowcolor{black!7}
     \textbf{SpMM (f16)}
     & d05, $N{=}8$
 %OLD     & 104,456\rlap{$^*$} & \textbf{14,967} & \textbf{6.98\boldmath$\times$} \\
     & 104,456\rlap{$^*$} & 14,967 & \up{6.98} \\
+    \rowcolor{black!7}
     & d05, $N{=}32$
 %OLD     & 230,472\rlap{$^*$} & \textbf{18,376} & \textbf{12.54\boldmath$\times$} \\
     & 230,472\rlap{$^*$} & 18,376 & \up{12.54} \\
+    \rowcolor{black!7}
     & plaw12, $N{=}8$
 %OLD    & 87,320\rlap{$^{*\P}$} & 8,900 & 9.81 \\
 %OLD     & 87,320\rlap{$^*$} & \textbf{8,900} & \textbf{9.81\boldmath$\times$} \\
     & 87,320\rlap{$^*$} & 8,900 & \up{9.81} \\
+    \rowcolor{black!7}
     & plaw12, $N{=}32$
 %OLD     & 188,112\rlap{$^*$} & \textbf{12,782} & \textbf{14.72\boldmath$\times$} \\
     & 188,112\rlap{$^*$} & 12,782 & \up{14.72} \\
@@ -687,7 +700,8 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
     \midrule
     \multicolumn{4}{@{}l}{Median; faster in 23 of 26} & \up{1.30} \\
     \bottomrule
-  \end{tabular*}
+%OLD  \end{tabular*}
+  \end{tabularx}
 
   \par\smallskip
   \raggedright
