@@ -484,6 +484,9 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
   \label{tab:results}
   % [2026-12-07 lcq] PEs column moved to Setup (Section 7.1).
   \centering
+  % [2026-12-07 lcq] Speedup colour: faster in bold dark green, not faster in gray; cycle counts unbolded.
+  \newcommand{\up}[1]{\textcolor{green!45!black}{\textbf{#1\boldmath$\times$}}}
+  \newcommand{\dn}[1]{\textcolor{black!55}{#1$\times$}}
   \footnotesize
   \setlength{\tabcolsep}{2pt}
 
@@ -505,15 +508,18 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
 
     \midrule
 
-    \multicolumn{5}{@{}l}{\textit{Kernels}} \\
+%OLD     \multicolumn{5}{@{}l}{\textit{Kernels}} \\
 
     \textbf{Cholesky}
     & $n{=}64$
-    & \textbf{32,595} & 60,533 & 0.54$\times$ \\
+%OLD     & \textbf{32,595} & 60,533 & 0.54$\times$ \\
+    & 32,595 & 60,533 & \dn{0.54} \\
     & $n{=}128$
-    & 173,476 & 173,691 & 1.00$\times$ \\
+%OLD     & 173,476 & 173,691 & 1.00$\times$ \\
+    & 173,476 & 173,691 & \dn{1.00} \\
     & $n{=}256$
-    & 981,359 & \textbf{821,621} & \textbf{1.19\boldmath$\times$} \\
+%OLD     & 981,359 & \textbf{821,621} & \textbf{1.19\boldmath$\times$} \\
+    & 981,359 & 821,621 & \up{1.19} \\
 
     \addlinespace[2pt]
 
@@ -521,80 +527,103 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
     & $n{=}64$
 % [2026-12-06] Table markers reduced to the own-timers mark.
 %OLD    & 80,184\rlap{$^\dagger$} & 51,852 & 1.55 \\
-    & 80,184 & \textbf{51,852} & \textbf{1.55\boldmath$\times$} \\
+%OLD     & 80,184 & \textbf{51,852} & \textbf{1.55\boldmath$\times$} \\
+    & 80,184 & 51,852 & \up{1.55} \\
     & $n{=}128$
 %OLD    & 340,230\rlap{$^\dagger$} & 177,134 & 1.92 \\
-    & 340,230 & \textbf{177,134} & \textbf{1.92\boldmath$\times$} \\
+%OLD     & 340,230 & \textbf{177,134} & \textbf{1.92\boldmath$\times$} \\
+    & 340,230 & 177,134 & \up{1.92} \\
     & $n{=}256$
 %OLD    & 1,676,990\rlap{$^{\dagger\P}$} & 1,073,370 & 1.56 \\
-    & 1,676,990 & \textbf{1,073,370} & \textbf{1.56\boldmath$\times$} \\
+%OLD     & 1,676,990 & \textbf{1,073,370} & \textbf{1.56\boldmath$\times$} \\
+    & 1,676,990 & 1,073,370 & \up{1.56} \\
 
     \addlinespace[2pt]
 
     \textbf{GEMM (f16)}
     & $n{=}64$
 %OLD    & 6,043 & 6,217\rlap{$^\S$} & 0.97 \\
-    & \textbf{6,043} & 6,217 & 0.97$\times$ \\
+%OLD     & \textbf{6,043} & 6,217 & 0.97$\times$ \\
+    & 6,043 & 6,217 & \dn{0.97} \\
     & $n{=}128$
 %OLD    & 19,032 & 18,534\rlap{$^\S$} & 1.03 \\
-    & 19,032 & \textbf{18,534} & \textbf{1.03\boldmath$\times$} \\
+%OLD     & 19,032 & \textbf{18,534} & \textbf{1.03\boldmath$\times$} \\
+    & 19,032 & 18,534 & \up{1.03} \\
     & $n{=}4096$
 %OLD    & 607,121 & 425,994\rlap{$^\S$} & 1.43 \\
-    & 607,121 & \textbf{425,994} & \textbf{1.43\boldmath$\times$} \\
+%OLD     & 607,121 & \textbf{425,994} & \textbf{1.43\boldmath$\times$} \\
+    & 607,121 & 425,994 & \up{1.43} \\
 
     \addlinespace[2pt]
 
     \textbf{GEMV (f16)}
     & $64{\times}64$
-    & 258 & \textbf{220} & \textbf{1.17\boldmath$\times$} \\
+%OLD     & 258 & \textbf{220} & \textbf{1.17\boldmath$\times$} \\
+    & 258 & 220 & \up{1.17} \\
     & $256{\times}256$
-    & 644 & \textbf{604} & \textbf{1.07\boldmath$\times$} \\
+%OLD     & 644 & \textbf{604} & \textbf{1.07\boldmath$\times$} \\
+    & 644 & 604 & \up{1.07} \\
     & $256{\times}256$\rlap{$^\dagger$}
-    & 404 & \textbf{351} & \textbf{1.15\boldmath$\times$} \\
+%OLD     & 404 & \textbf{351} & \textbf{1.15\boldmath$\times$} \\
+    & 404 & 351 & \up{1.15} \\
 
     \addlinespace[2pt]
 
     \textbf{SpMV}
     & $512^2$, plaw12
-    & 9,321 & \textbf{6,978} & \textbf{1.34\boldmath$\times$} \\
+%OLD     & 9,321 & \textbf{6,978} & \textbf{1.34\boldmath$\times$} \\
+    & 9,321 & 6,978 & \up{1.34} \\
     & $512^2$, d05
-    & 11,879 & \textbf{10,411} & \textbf{1.14\boldmath$\times$} \\
+%OLD     & 11,879 & \textbf{10,411} & \textbf{1.14\boldmath$\times$} \\
+    & 11,879 & 10,411 & \up{1.14} \\
     & $512^2$, R-MAT
-    & 26,875 & \textbf{6,243} & \textbf{4.30\boldmath$\times$} \\
+%OLD     & 26,875 & \textbf{6,243} & \textbf{4.30\boldmath$\times$} \\
+    & 26,875 & 6,243 & \up{4.30} \\
     & west0497
-    & 4,839 & \textbf{2,114} & \textbf{2.29\boldmath$\times$} \\
+%OLD     & 4,839 & \textbf{2,114} & \textbf{2.29\boldmath$\times$} \\
+    & 4,839 & 2,114 & \up{2.29} \\
     & dwt\_512
-    & 21,915 & \textbf{3,700} & \textbf{5.92\boldmath$\times$} \\
+%OLD     & 21,915 & \textbf{3,700} & \textbf{5.92\boldmath$\times$} \\
+    & 21,915 & 3,700 & \up{5.92} \\
     & $256^2$, plaw12
-    & 11,835 & \textbf{10,439} & \textbf{1.13\boldmath$\times$} \\
+%OLD     & 11,835 & \textbf{10,439} & \textbf{1.13\boldmath$\times$} \\
+    & 11,835 & 10,439 & \up{1.13} \\
     & $1024^2$, plaw12
-    & 6,712 & \textbf{5,262} & \textbf{1.28\boldmath$\times$} \\
+%OLD     & 6,712 & \textbf{5,262} & \textbf{1.28\boldmath$\times$} \\
+    & 6,712 & 5,262 & \up{1.28} \\
 
     \addlinespace[2pt]
 
     \textbf{SpMM (f16)}
     & d05, $N{=}8$
-    & 104,456\rlap{$^*$} & \textbf{14,967} & \textbf{6.98\boldmath$\times$} \\
+%OLD     & 104,456\rlap{$^*$} & \textbf{14,967} & \textbf{6.98\boldmath$\times$} \\
+    & 104,456\rlap{$^*$} & 14,967 & \up{6.98} \\
     & d05, $N{=}32$
-    & 230,472\rlap{$^*$} & \textbf{18,376} & \textbf{12.54\boldmath$\times$} \\
+%OLD     & 230,472\rlap{$^*$} & \textbf{18,376} & \textbf{12.54\boldmath$\times$} \\
+    & 230,472\rlap{$^*$} & 18,376 & \up{12.54} \\
     & plaw12, $N{=}8$
 %OLD    & 87,320\rlap{$^{*\P}$} & 8,900 & 9.81 \\
-    & 87,320\rlap{$^*$} & \textbf{8,900} & \textbf{9.81\boldmath$\times$} \\
+%OLD     & 87,320\rlap{$^*$} & \textbf{8,900} & \textbf{9.81\boldmath$\times$} \\
+    & 87,320\rlap{$^*$} & 8,900 & \up{9.81} \\
     & plaw12, $N{=}32$
-    & 188,112\rlap{$^*$} & \textbf{12,782} & \textbf{14.72\boldmath$\times$} \\
+%OLD     & 188,112\rlap{$^*$} & \textbf{12,782} & \textbf{14.72\boldmath$\times$} \\
+    & 188,112\rlap{$^*$} & 12,782 & \up{14.72} \\
 
     \addlinespace[2pt]
 
     \textbf{3D Jacobi}
     & $Z{=}32$, $T{=}10$
 %OLD    & 7,745\rlap{$^\dagger$} & 6,070 & 1.28 \\
-    & 7,745 & \textbf{6,070} & \textbf{1.28\boldmath$\times$} \\
+%OLD     & 7,745 & \textbf{6,070} & \textbf{1.28\boldmath$\times$} \\
+    & 7,745 & 6,070 & \up{1.28} \\
     & $Z{=}64$, $T{=}10$
 %OLD    & 11,582\rlap{$^\dagger$} & 9,086 & 1.27 \\
-    & 11,582 & \textbf{9,086} & \textbf{1.27\boldmath$\times$} \\
+%OLD     & 11,582 & \textbf{9,086} & \textbf{1.27\boldmath$\times$} \\
+    & 11,582 & 9,086 & \up{1.27} \\
     & $Z{=}128$, $T{=}10$
 %OLD    & 19,752\rlap{$^\dagger$} & 14,906 & 1.33 \\
-    & 19,752 & \textbf{14,906} & \textbf{1.33\boldmath$\times$} \\
+%OLD     & 19,752 & \textbf{14,906} & \textbf{1.33\boldmath$\times$} \\
+    & 19,752 & 14,906 & \up{1.33} \\
 
     % [2026-12-07 lcq] apps removed (Table 4 application rows)
 %     \midrule
@@ -654,6 +683,9 @@ baselines that use their own timers ($^*$). The runs of one package differ by at
 %     & $100{\times}100$ & $t{=}4$
 %     & 2,623.5 & \textbf{1,774.0} & \textbf{1.48\boldmath$\times$} \\
 
+    % [2026-12-07 lcq] Summary row.
+    \midrule
+    \multicolumn{4}{@{}l}{Median; faster in 23 of 26} & \up{1.30} \\
     \bottomrule
   \end{tabular*}
 
