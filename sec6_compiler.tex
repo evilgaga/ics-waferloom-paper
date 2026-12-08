@@ -131,7 +131,9 @@ Section~\ref{sec:eval-hand}.
 %          @set_dsd_length(fin3, 84), ...); }
 % fn seg_2() void { finish(); }
 % \end{lstlisting}
-\begin{lstlisting}[float=t,language=CSL,numbers=left,xleftmargin=1.3em,framexleftmargin=1.3em,label=lst:example,caption={Generated CSL of PE$(1,0)$ in the running example: the tile kernel of the product (stage 6) and the unrolled program (stage 5).}]
+%OLD \begin{lstlisting}[float=t,language=CSL,numbers=left,xleftmargin=1.3em,framexleftmargin=1.3em,label=lst:example,caption={Generated CSL of PE$(1,0)$ in the running example: the tile kernel of the product (stage 6) and the unrolled program (stage 5).}]
+% [2026-12-08 lcq] Tightened to remove a short last line and fit the 11-page limit.
+\begin{lstlisting}[float=t,language=CSL,numbers=left,xleftmargin=1.3em,framexleftmargin=1.3em,label=lst:example,caption={Generated CSL for PE$(1,0)$ of the running example: tile kernel (stage 6) and unrolled program (stage 5).}]
 fn k_CAB_coo_dense(out: i16, in0: i16, in1: i16, in2: i16, N: i16) void {
   const nnz: i16 = @as(i16, store[in0]);
   const ri: i16 = in0 + 1; const ci: i16 = ri + nnz; const va: i16 = ci + nnz;
