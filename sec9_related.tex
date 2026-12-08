@@ -10,7 +10,9 @@
 \textbf{Hand-written implementations for the WSE\@.}
 % [2026-12-06 lcq] Citations already used in Section 2 (csl-examples, hlrs-spmv, cerespmm, spada, wse-stencil) removed here.
 % \wq{Each published implementation fixes one design in its source: the official CSL examples~\cite{csl-examples}, WaferLLM's MeshGEMM and MeshGEMV~\cite{waferllm}, a community LU~\cite{sandoval-lu} and the sparse designs of Section~\ref{sec:intro}~\cite{hlrs-spmv,cerespmm,shah-spmm}.}
-\lcq{WaferLLM's Mesh\-GEMM and Mesh\-GEMV~\cite{waferllm}, a community LU~\cite{sandoval-lu} and the $H$-stationary SpMM of Shah et al.~\cite{shah-spmm} each fix one design in their source, as the designs of Section~\ref{sec:motivation} do.}
+% [2026-12-08 wq] Citation moved right behind the framework name (WaferLLM and HLRS added in red).
+%OLD \lcq{WaferLLM's Mesh\-GEMM and Mesh\-GEMV~\cite{waferllm}, a community LU
+\lcq{\textcolor{red}{WaferLLM~\cite{waferllm}}'s Mesh\-GEMM and Mesh\-GEMV, \textcolor{red}{the SpMV of HLRS~\cite{hlrs-spmv}}, a community LU~\cite{sandoval-lu} and the $H$-stationary SpMM of Shah et al.~\cite{shah-spmm} each fix one design in their source, as the designs of Section~\ref{sec:motivation} do.}
 Luczynski et al.~\cite{hpdc24} and the Bine
 trees~\cite{bine} optimize the reduction tree itself. At the application level, the Cerebras Labs SDK offers
 Tungsten and Paint~\cite{tungsten}. \wq{\sys treats these designs as points of one space
@@ -22,12 +24,16 @@ Tungsten and Paint~\cite{tungsten}. \wq{\sys treats these designs as points of o
 Existing compilers generate code from a higher-level input, and each takes the algorithm as given.
 % SpaDA~\cite{spada} and \code{wse-stencil}~\cite{wse-stencil} compile stencil programs to CSL with one mapping of the domain.
 % P3Z compiles lossy compressors, and every PE runs the whole compressor on its own block~\cite{p3z}.
-\lcq{Beyond the stencil compilers of Section~\ref{sec:motivation}, P3Z compiles lossy compressors, and every PE runs the whole compressor on its own block~\cite{p3z}.}
-csl++ adds structured coroutines to CSL~\cite{cslpp}. Fabrica translates CUDA kernels to CSL
-with an LLM agent~\cite{fabrica}, and WaferTetris studies free-form mappings of a workload onto the
-wafer~\cite{wafertetris}. Among spatial architectures, Spatial explores the parameters of a design for FPGAs
-and CGRAs~\cite{spatial}, Plasticine is a reconfigurable architecture for parallel patterns~\cite{plasticine},
-and Dalorex runs every task on the tile that holds its data~\cite{dalorex}. \sys
+% [2026-12-08 wq] Citation moved right behind the framework name.
+%OLD P3Z compiles lossy compressors, and every PE runs the whole compressor on its own block~\cite{p3z}.}
+\lcq{Beyond the stencil compilers of Section~\ref{sec:motivation}, \wq{P3Z~\cite{p3z}} compiles lossy compressors, and every PE runs the whole compressor on its own block.}
+% [2026-12-08 wq] Citation moved right behind the framework name.
+%OLD csl++ adds structured coroutines to CSL~\cite{cslpp}. Fabrica translates CUDA kernels to CSL
+%OLD with an LLM agent~\cite{fabrica}, and WaferTetris studies free-form mappings of a workload onto the
+%OLD wafer~\cite{wafertetris}. Among spatial architectures, Spatial explores the parameters of a design for FPGAs
+%OLD and CGRAs~\cite{spatial}, Plasticine is a reconfigurable architecture for parallel patterns~\cite{plasticine},
+%OLD and Dalorex runs every task on the tile that holds its data~\cite{dalorex}.
+\wq{csl++~\cite{cslpp}} adds structured coroutines to CSL. \wq{Fabrica~\cite{fabrica}} translates CUDA kernels to CSL with an LLM agent, and \wq{WaferTetris~\cite{wafertetris}} studies free-form mappings of a workload onto the wafer. Among spatial architectures, \wq{Spatial~\cite{spatial}} explores the parameters of a design for FPGAs and CGRAs, \wq{Plasticine~\cite{plasticine}} is a reconfigurable architecture for parallel patterns, and \wq{Dalorex~\cite{dalorex}} runs every task on the tile that holds its data. \sys
 starts one level higher, from the equation. It searches over equivalent algorithms as well as mappings, ranks
 them with a cost model calibrated on the machine, and covers sparse products, factorizations and stencils in
 one pipeline.
@@ -35,11 +41,13 @@ one pipeline.
 %OLD \wq{\paragraph{Compilers for inter-core connected AI chips.}
 % [2026-12-07 lcq] Run-in bold lead as in Sections 7 and 8; \paragraph added space between paragraphs.
 \wq{\textbf{Compilers for inter-core connected AI chips.}
-T10 partitions DNN operators across the cores of the Graphcore IPU and rotates tensor tiles between them in a
-compute-shift pattern, guided by a cost model~\cite{t10}. Elk extends this line to chips with off-chip HBM and
-trades per-core execution, inter-core exchange and off-chip loading against each other~\cite{elk}. TileLoom maps
-tile-based kernels onto the cores and on-chip network of a spatial dataflow accelerator with a performance
-model~\cite{tileloom}. These compilers choose partitions and data-movement plans for each operator as given. \sys
+% [2026-12-08 wq] Citation moved right behind the framework name.
+%OLD T10 partitions DNN operators across the cores of the Graphcore IPU and rotates tensor tiles between them in a
+%OLD compute-shift pattern, guided by a cost model~\cite{t10}. Elk extends this line to chips with off-chip HBM and
+%OLD trades per-core execution, inter-core exchange and off-chip loading against each other~\cite{elk}. TileLoom maps
+%OLD tile-based kernels onto the cores and on-chip network of a spatial dataflow accelerator with a performance
+%OLD model~\cite{tileloom}.
+T10~\cite{t10} partitions DNN operators across the cores of the Graphcore IPU and rotates tensor tiles between them in a compute-shift pattern, guided by a cost model. Elk~\cite{elk} extends this line to chips with off-chip HBM and trades per-core execution, inter-core exchange and off-chip loading against each other. TileLoom~\cite{tileloom} maps tile-based kernels onto the cores and on-chip network of a spatial dataflow accelerator with a performance model. These compilers choose partitions and data-movement plans for each operator as given. \sys
 also searches over algebraically equivalent forms of the computation, and it targets the compile-time routes
 and colors of the WSE fabric.}
 
@@ -47,12 +55,16 @@ and colors of the WSE fabric.}
 % [2026-12-07 lcq] Run-in bold lead as in Sections 7 and 8; \paragraph added space between paragraphs.
 \textbf{Tensor compilers and distributed linear algebra.}
 The design space that \sys searches has a long history on clusters. SUMMA~\cite{summa} and the 2.5D
-algorithms~\cite{solomonik-25d} are points of this space for the dense product. Halide separates an algorithm
-from its schedule~\cite{halide}, and TACO compiles sparse and dense tensor expressions~\cite{taco}. DISTAL and
-SpDISTAL let the user describe the data distribution and the computation distribution of a tensor
-expression~\cite{distal,spdistal}. ATLAS and OSKI tune kernels automatically for a machine~\cite{atlas,oski}.
+% [2026-12-08 wq] Citation moved right behind the framework name.
+%OLD Halide separates an algorithm
+%OLD from its schedule~\cite{halide}, and TACO compiles sparse and dense tensor expressions~\cite{taco}. DISTAL and
+%OLD SpDISTAL let the user describe the data distribution and the computation distribution of a tensor
+%OLD expression~\cite{distal,spdistal}. ATLAS and OSKI tune kernels automatically for a machine~\cite{atlas,oski}.
+algorithms~\cite{solomonik-25d} are points of this space for the dense product. \wq{Halide~\cite{halide}} separates an algorithm from its schedule, and \wq{TACO~\cite{taco}} compiles sparse and dense tensor expressions. \wq{DISTAL~\cite{distal} and SpDISTAL~\cite{spdistal}} let the user describe the data distribution and the computation distribution of a tensor expression. \wq{ATLAS~\cite{atlas} and OSKI~\cite{oski}} tune kernels automatically for a machine.
 % [2026-12-07 lcq] Positioning against Timeloop (reviewer question).
-\lcq{Timeloop searches the mappings of a fixed loop nest onto an accelerator~\cite{timeloop}.}
+% [2026-12-08 wq] Citation moved right behind the framework name.
+%OLD \lcq{Timeloop searches the mappings of a fixed loop nest onto an accelerator~\cite{timeloop}.}
+\lcq{\wq{Timeloop~\cite{timeloop}} searches the mappings of a fixed loop nest onto an accelerator.}
 %OLD In these systems the user or an empirical search selects the design. \sys derives the designs from algebraic
 %OLD identities and selects one with a cost model calibrated on the wafer.
 % [2026-12-07 lcq] Tightened to remove a short last line.
@@ -66,11 +78,19 @@ identities and selects one with a cost model fit on the wafer.
 %OLD the terms that the rules prove equal~\cite{egg}, and egglog adds Datalog rules and a query language on top of
 %OLD it~\cite{egglog}. SPORES
 % [2026-12-07 lcq] Shortened for page margin.
-\lcq{\sys builds on equality saturation: an e-graph merges the terms that a set of rewrite rules proves equal~\cite{egg}, and egglog adds Datalog rules~\cite{egglog}.}
-SPORES applies equality saturation to linear algebra expressions and selects the cheapest
-equivalent expression~\cite{spores}.
+% [2026-12-08 wq] Citation moved right behind the framework name.
+%OLD an e-graph merges the terms that a set of rewrite rules proves equal~\cite{egg}, and egglog adds Datalog rules~\cite{egglog}.}
+\lcq{\sys builds on equality saturation: \wq{an e-graph, as in egg~\cite{egg},} merges the terms that a set of rewrite rules proves equal, and \wq{egglog~\cite{egglog}} adds Datalog rules.}
+% [2026-12-08 wq] Citation moved right behind the framework name.
+%OLD SPORES applies equality saturation to linear algebra expressions and selects the cheapest
+%OLD equivalent expression~\cite{spores}.
+\wq{SPORES~\cite{spores}} applies equality saturation to linear algebra expressions and selects the cheapest equivalent expression.
 % [2026-12-07 lcq] Positioning against TENSAT (reviewer question).
-\lcq{TENSAT applies it to tensor graphs on one device~\cite{tensat}.} \wq{Unity represents algebraic transformations and parallelization as substitutions on one parallel computation graph and optimizes them jointly for distributed DNN training~\cite{unity}; \sys makes the same joint move for block dataflow on the wafer.} \sys applies it to the distribution of a computation on the wafer and
+% [2026-12-08 wq] Citation moved right behind the framework name.
+%OLD \lcq{TENSAT applies it to tensor graphs on one device~\cite{tensat}.}
+% [2026-12-08 wq] Citation moved right behind the framework name.
+%OLD \wq{Unity represents algebraic transformations and parallelization as substitutions on one parallel computation graph and optimizes them jointly for distributed DNN training~\cite{unity};
+\lcq{\wq{TENSAT~\cite{tensat}} applies it to tensor graphs on one device.} \wq{Unity~\cite{unity} represents algebraic transformations and parallelization as substitutions on one parallel computation graph and optimizes them jointly for distributed DNN training; \sys makes the same joint move for block dataflow on the wafer.} \sys applies it to the distribution of a computation on the wafer and
 writes its six identities on block ranges as egglog rules. The saturated e-graph defines the search
 space and tests the membership of a published design (Section~\ref{sec:identities}). Equality saturation,
 cost models and static dataflow are established techniques. The contribution of \sys is their combination for
