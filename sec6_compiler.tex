@@ -60,7 +60,6 @@ reuses its routes and colors.
 Streaming fusion removes the landing of a reduction message. A \emph{fused add} consumes the receive from the input
 queue with one \code{@fadds}, so the add rides on the receive for one task post (Figure~\ref{fig:cost}). A
 \emph{forward} streams the sum out as the input streams in, so a chain reduction becomes a pipeline. The cost model
-
 %OLD prices both forms, and the lowering thus gives every message a protocol that the model has priced.
 % [2026-12-07 lcq] Tightened to remove a short last line.
 %OLD \lcq{prices both forms, so every message gets a protocol that the model has priced.}
@@ -218,7 +217,7 @@ Stage~\stg{7} checks the package at five levels: (1)~NumPy execution of the sche
 % The run on CS-3 compares the final store with the expected store of the schedule.
 % The mirror models the fabric down to the landing of a message, and the CS-3 run covers the layers below it.
 For the running example, the NumPy execution matches LAPACK to $4.8\times10^{-7}$, the executor reproduces the expected store to the same error, and the lint accepts the package.
-The five levels run each check as early as it can run: four run on the host, and only the fifth needs the CS-3.
+Each check runs as early as it can: four levels run on the host, and only the fifth needs the CS-3.
 
 % ---- [2026-12-05] previous text of this file, kept for reference ----
 %% Section 6: From the kept member to a program (stages 4, 5, 6 and the verification chain of stage 7).  ICS format.
@@ -238,7 +237,7 @@ The five levels run each check as early as it can run: four run on the host, and
 %The CSL Code Generator turns the member selected by the Identity Search Engine into an executable package.
 %Stages~\stg{4} to \stg{6} of Figure~\ref{fig:pipeline} lower its communication to the fabric, choose its PE program form
 %(the \term{carrier}), and generate its tile kernels. Stage~\stg{7} verifies the result. The selected member
-%specifies the block computation and its placement; the generator derives routes, allocates colours and queues,
+%specifies the block computation and its placement; the generator derives routes, allocates colors and queues,
 %and emits the protocol and local arithmetic under the PE's register and memory constraints. The following
 %subsections describe communication, carriers, tile kernels and verification in that order.
 %
@@ -252,23 +251,23 @@ The five levels run each check as early as it can run: four run on the host, and
 %have different homes (Figure~\ref{fig:mapping}; Section~\ref{sec:example}). The search runs this derivation for every candidate, as the cost model
 %prices the derived messages (Section~\ref{sec:cost}). The generator starts from the schedule of the selected member.
 %
-%Stage~\stg{4} lowers messages to routes, colours and queues. A \term{colour} is a virtual channel of the
-%fabric; a router stores one route per colour in each of four switch positions. \sys supports four lowerings:
+%Stage~\stg{4} lowers messages to routes, colors and queues. A \term{color} is a virtual channel of the
+%fabric; a router stores one route per color in each of four switch positions. \sys supports four lowerings:
 %relay, multicast, \term{segments} and \term{ring}. Relay forwards a block through PE code at each hop. Multicast
-%floods a line on one colour per source position. Segments assigns a pass-through route to each message, while
-%ring reuses colours across switch positions. These choices trade forwarding work against colours and switch
-%positions. If a PE needs more receive colours than it has queues, the step is split into \term{sub-steps}, each
+%floods a line on one color per source position. Segments assigns a pass-through route to each message, while
+%ring reuses colors across switch positions. These choices trade forwarding work against colors and switch
+%positions. If a PE needs more receive colors than it has queues, the step is split into \term{sub-steps}, each
 %with its own wait. Queues are rebound between sub-steps. For the running example, the lowering assigns two
-%colours, two input queues and segment routes to the four messages.
+%colors, two input queues and segment routes to the four messages.
 %
-%The ring lowering reuses colours across a cyclic sequence of sources. It works for the block-cyclic factorisations, whose
-%sources on a line repeat in a fixed sequence. Each ring reuses a colour on one axis through four switch
+%The ring lowering reuses colors across a cyclic sequence of sources. It works for the block-cyclic factorisations, whose
+%sources on a line repeat in a fixed sequence. Each ring reuses a color on one axis through four switch
 %positions and advances at the end of each stream. Every message is a \term{flood stream}, a flood from its source to both ends of its line, so the route of a
 %PE depends only on the side of the source. A stream closes with an advance, a control wavelet that moves every
-%router on the line to its next position, so four sources share one colour in turn. A PE sources a stream on a
-%colour only after its previous receive on that colour has completed, and this rule keeps every router in step.
-%The required colour count is set by the number of rings needed on the busiest line. Repeating a source
-%sequence reuses its routes and colours.
+%router on the line to its next position, so four sources share one color in turn. A PE sources a stream on a
+%color only after its previous receive on that color has completed, and this rule keeps every router in step.
+%The required color count is set by the number of rings needed on the busiest line. Repeating a source
+%sequence reuses its routes and colors.
 %
 %Streaming fusion removes the landing of a message. It works for the messages of a reduction. It consists of a
 %fused add and a forward. The fused add consumes the receive from the input queue with one \code{@fadds}, so the
@@ -295,7 +294,7 @@ The five levels run each check as early as it can run: four run on the host, and
 %problem size: loops enumerate the owned blocks, and affine expressions determine statement levels
 %(Section~\ref{sec:frontends}). The descriptors, buffers and resident blocks still consume memory that can grow
 %with the problem.
-%Four components implement the role carrier. A \term{descriptor} lists each level's transfers, colours and
+%Four components implement the role carrier. A \term{descriptor} lists each level's transfers, colors and
 %landing slots. Two sets of slots alternate by level parity, allowing the next level's receives to land while
 %the current level reads its inputs. A pre-wait completes outstanding receives before their queues are rebound.
 %An advance function runs the level's sub-steps and operations when queue completion tasks invoke it.
@@ -352,7 +351,7 @@ The five levels run each check as early as it can run: four run on the host, and
 %compares with a reference. The executor runs every PE's instruction list on the generated routes through
 %per-queue FIFOs. For the role carrier, the \term{mirror} emits a Python program from the same AST and
 %executes it with an asynchronous fabric driver. It detects accesses to a slot whose receive is still in flight.
-%The lint checks the CSL text against the facts learned on the hardware runs, among them the queue and colour
+%The lint checks the CSL text against the facts learned on the hardware runs, among them the queue and color
 %budgets. The run on CS-3 compares the final store with the expected store of the schedule. For the running example,
 %the NumPy execution matches LAPACK to $4.8\times10^{-7}$, the executor reproduces the expected store to the same
 %error, and the lint accepts the package. The mirror models

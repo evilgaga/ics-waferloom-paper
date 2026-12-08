@@ -28,7 +28,9 @@
 %OLD (2)~Does the closure search find faster designs than an enumeration (\S\ref{sec:eval-search})?
 %OLD (3)~How accurately does the cost model predict and rank designs (\S\ref{sec:eval-model})?
 %OLD (4)~What do the lowering choices contribute, and what does generation cost (\S\ref{sec:eval-lowering})?}
-\wq{We evaluate \sys on a CS-3 and show that (1)~the generated code beats the strongest published implementation in 23 of 26 kernel configurations, with a median speedup of 1.30$\times$ (\S\ref{sec:eval-hand}); (2)~the extractor finds designs outside the enumeration that run up to 11.7\% faster (\S\ref{sec:eval-search}); (3)~the calibrated cost model ranks designs well enough that measuring its four best candidates finds the fastest (\S\ref{sec:eval-model}); and (4)~a kernel takes 4 to 9 lines of input and under 30 seconds to generate (\S\ref{sec:eval-lowering}).}
+%OLD \wq{We evaluate \sys on a CS-3 and show that (1)~the generated code beats the strongest published implementation in 23 of 26 kernel configurations, with a median speedup of 1.30$\times$ (\S\ref{sec:eval-hand}); (2)~the extractor finds designs outside the enumeration that run up to 11.7\% faster (\S\ref{sec:eval-search}); (3)~the calibrated cost model ranks designs well enough that measuring its four best candidates finds the fastest (\S\ref{sec:eval-model}); and (4)~a kernel takes 4 to 9 lines of input and under 30 seconds to generate (\S\ref{sec:eval-lowering}).}
+% [2026-12-08 lcq] Tightened to remove a short last line and fit the 11-page limit.
+\wq{We evaluate \sys on a CS-3 and show that (1)~the generated code beats the best published implementation in 23 of 26 kernel configurations, with a median speedup of 1.30$\times$ (\S\ref{sec:eval-hand}); (2)~the extractor finds designs outside the enumeration that run up to 11.7\% faster (\S\ref{sec:eval-search}); (3)~the cost model ranks designs well enough that its top four candidates include the fastest (\S\ref{sec:eval-model}); and (4)~a kernel takes 4 to 9 input lines and under 30 seconds to generate (\S\ref{sec:eval-lowering}).}
 
 % [2026-12-08 wq] T10 style: Title Case subsection title.
 %OLD \subsection{\wq{Experimental setup}}
@@ -558,10 +560,14 @@ carrier covers (\wq{Section~\ref{sec:discussion}}).
   \label{tab:results}
   % [2026-12-07 lcq] PEs column moved to Setup (Section 7.1).
   \centering
-  % [2026-12-07 lcq] Speedup colour: faster in bold dark green, not faster in gray; cycle counts unbolded.
+  % [2026-12-07 lcq] Speedup color: faster in bold dark green, not faster in gray; cycle counts unbolded.
   % [2026-12-07 lcq] Alternate kernel groups shaded with \rowcolor.
-  \newcommand{\up}[1]{\textcolor{green!45!black}{\textbf{#1\boldmath$\times$}}}
-  \newcommand{\dn}[1]{\textcolor{black!55}{#1$\times$}}
+
+  %OLD  \newcommand{\up}[1]{\textcolor{green!45!black}{\textbf{#1\boldmath$\times$}}}
+%OLD  \newcommand{\dn}[1]{\textcolor{black!55}{#1$\times$}}
+  % [2026-12-08 lcq] Speedup highlight in bold only, no color: faster in bold, not faster in regular weight.
+  \newcommand{\up}[1]{\textbf{#1\boldmath$\times$}}
+  \newcommand{\dn}[1]{#1$\times$}
   \footnotesize
   \setlength{\tabcolsep}{2pt}
 
@@ -572,7 +578,7 @@ carrier covers (\wq{Section~\ref{sec:discussion}}).
 %OLD    r<{\hspace{4pt}}
 %OLD    r
 %OLD    @{}}
-  % [2026-12-07 lcq] tabularx: row colour spans the whole row.
+  % [2026-12-07 lcq] tabularx: row color spans the whole row.
   \begin{tabularx}{\columnwidth}{@{}l<{\hspace{6pt}}l>{\raggedleft\arraybackslash}X<{\hspace{7pt}}>{\raggedleft\arraybackslash}X<{\hspace{4pt}}>{\raggedleft\arraybackslash}X@{}}
 
     \toprule
@@ -819,6 +825,7 @@ carrier covers (\wq{Section~\ref{sec:discussion}}).
   $^*$\,CereSpMM's own timers: the largest per-PE sum
   of its broadcast, compute and reduce phases.
 \end{table}
+
 % [2026-12-08 wq] Citation added in red (on request).
 \lcq{(1)~\textbf{The search fits the placement to the data.}} \wq{HLRS\textcolor{red}{~\cite{hlrs-spmv}} holds one row strip per PE, so its heaviest strip sets its time. On dwt\_512 its PEs take 156 to 21,915 cycles, while the searched design, a nonzero-balanced cut after a reordering, takes 3,700 (5.92$\times$); on R-MAT the factor is 4.30.}
 \lcq{(2)~\textbf{Messages derived from the homes move whole blocks, and the role carrier keeps the code size constant.}} \wq{The official Cholesky sends one message per rank-one step, so its message count grows with $n$. The generated schedule instead works on $8{\times}8$ blocks and sends one panel per level; the role carrier links it at $n{=}256$, where Cholesky reaches 1.19$\times$ and LU 1.56$\times$.}

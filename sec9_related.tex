@@ -48,8 +48,7 @@ one pipeline.
 %OLD tile-based kernels onto the cores and on-chip network of a spatial dataflow accelerator with a performance
 %OLD model~\cite{tileloom}.
 T10~\cite{t10} partitions DNN operators across the cores of the Graphcore IPU and rotates tensor tiles between them in a compute-shift pattern, guided by a cost model. Elk~\cite{elk} extends this line to chips with off-chip HBM and trades per-core execution, inter-core exchange and off-chip loading against each other. TileLoom~\cite{tileloom} maps tile-based kernels onto the cores and on-chip network of a spatial dataflow accelerator with a performance model. These compilers choose partitions and data-movement plans for each operator as given. \sys
-also searches over algebraically equivalent forms of the computation, and it targets the compile-time routes
-and colors of the WSE fabric.}
+also searches algebraically equivalent forms of the computation and targets the static routes and colors of the WSE.}
 
 %OLD \paragraph{Tensor compilers and distributed linear algebra.}
 % [2026-12-07 lcq] Run-in bold lead as in Sections 7 and 8; \paragraph added space between paragraphs.

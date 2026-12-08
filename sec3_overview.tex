@@ -145,7 +145,7 @@ them is the work of the search, and its result is the input of the code generato
 %program whose size stays constant as the problem grows. Figure~\ref{fig:pipeline} shows this pipeline with its
 %seven stages. The stages run in the numbered order, with one exception. The mapping of stage~\stg{4} places the
 %operations on the grid and derives their messages. It runs inside the search, once per candidate, as the cost
-%model of stage~\stg{3} prices the mapped candidate. The lowering of stage~\stg{4} to routes, colours and queues
+%model of stage~\stg{3} prices the mapped candidate. The lowering of stage~\stg{4} to routes, colors and queues
 %runs once, on the selected member. The three input forms are the subject of Section~\ref{sec:frontends}. The
 %closure search and the cost model (stages \stg{2} and \stg{3}) are Section~\ref{sec:closure}. Lowering, carriers and tile
 %kernels (stages \stg{4} to \stg{6}) are Section~\ref{sec:carriers}. Verification (stage~\stg{7}) closes Section~\ref{sec:carriers}, and the measurements are
@@ -191,7 +191,7 @@ them is the work of the search, and its result is the input of the code generato
 %selects member~(a).
 %
 %\emph{CSL Code Generator (stages~\stg{4} to~\stg{7}).} The generator lowers the four messages of member~(a) to
-%two colours, two input queues and their routes. It emits the straight-line programs of the PEs and one tile
+%two colors, two input queues and their routes. It emits the straight-line programs of the PEs and one tile
 %kernel for the product, the routine that runs the operation on a PE. It then verifies the \term{package}, the
 %CSL program with its stores and its run script.
 %
@@ -234,7 +234,7 @@ them is the work of the search, and its result is the input of the code generato
 %%OLD 
 %%OLD \emph{Stage~\stg{4} (mapping and lowering).} The mapping of the kept member is the one the search derived for it
 %%OLD in stage~\stg{2}. The lowering runs once, on this member. The
-%%OLD \term{lowering}, the step that turns messages into fabric routes, assigns two colours, two input queues and
+%%OLD \term{lowering}, the step that turns messages into fabric routes, assigns two colors, two input queues and
 %%OLD segment routes, and all of this follows from the difference between the homes of operands and the homes of
 %%OLD operations.
 %%OLD 
