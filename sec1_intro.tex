@@ -45,28 +45,35 @@
 % \lcq{Each serves the inputs its authors had in mind, and a new matrix, grid or operation starts a new design.}
 % \lcq{The compilers for the WSE fix one mapping per class of program~\cite{spada,wse-stencil,p3z} or tune a kernel that a person has written~\cite{fabrica}.}
 
-\lcq{We observe that the four published designs are one program.}
-\lcq{A product on block ranges admits six algebraic identities: a column split, a row split, the commutation of an add, a permutation, a transpose and a segment split of the reduced vector.}
-\lcq{Each identity keeps the value of every output block, up to the order of floating-point additions.}
-\lcq{One or a few identities turn the user's statement into each published design.}
-\lcq{The designs differ only in the form of the computation and in the PE that holds each block, and the best form changes with the input.}
+
+\lchen{We observe that the four published designs are algebraic variants of one underlying computation. A product on block ranges could be transformed using six algebraic identities: a column split, a row split, the commutation of an add, a permutation, a transpose and a segment split of the reduced vector. Each identity preserves the mathematical value of every output block, up to differences arising from the order of floating-point additions. Each design can be derived from the original computation specification by applying a subset of these identities. The designs differ in the form of the computation and in the PE that holds each block, and the best form depending on the input. These design choices can significantly affect performance. For example, on one power-law matrix, three partitioning strategies for the same SpMV take 11,555, 9,087, and 7,238 cycles (\S\ref{sec:motivation}).}
+
+% \lcq{We observe that the four published designs are one program.}
+% \lcq{A product on block ranges admits six algebraic identities: a column split, a row split, the commutation of an add, a permutation, a transpose and a segment split of the reduced vector.}
+% \lcq{Each identity keeps the value of every output block, up to the order of floating-point additions.}
+% \lcq{One or a few identities turn the user's statement into each published design.}
+% \lcq{The designs differ only in the form of the computation and in the PE that holds each block, and the best form changes with the input.}
 %OLD \lcq{On one power-law matrix, three partitions of the same SpMV take 11,555, 9,087 and 7,238 cycles (\S\ref{sec:motivation}).}
 % [2026-12-07 lcq] Tightened to remove a short last line.
-\lcq{On one power-law matrix, three cuts of one SpMV take 11,555, 9,087 and 7,238 cycles (\S\ref{sec:motivation}).}
+% \lcq{On one power-law matrix, three cuts of one SpMV take 11,555, 9,087 and 7,238 cycles (\S\ref{sec:motivation}).}
 
-\lcq{Our key insight is that on the WSE, \emph{placement determines communication}.}
-\lcq{Once every block has a \emph{home}, the PE that stores it, every message follows.}
-\lcq{An operand travels exactly when it lives away from its operation, and the two homes fix its route, color and queue.}
-\lcq{A wafer design is therefore two choices: an equivalent form of the computation and the homes of its blocks.}
-\lcq{The identities generate the forms, the homes are parameters of each form, and the hardware prices both.}
-\lcq{Writing a wafer program becomes a search that a compiler can run.}
+\lchen{Our key insight is that on the Wafer-scale engines (WSEs), \emph{placement determines communication}. Once the \emph{home} of each block (i.e., the PE that stores it) is specified, all required messages can be derived. An operand requires communication if and only if its home differs from the home of the output block. The source and destination PEs provide the basis for deriving the route, color, and queue. A wafer-scale program design therefore involves two key decisions: an equivalent form of the computation and the homes of its blocks. The algebraic identities generate equivalent forms, the homes are parameters of each form, and a hardware-aware cost model evaluates both. Writing a wafer program thus becomes a search problem that a compiler can systematically explore.}
 
-\lcq{Three challenges stand between this insight and fast code.}
-\lcq{First, the space must contain the published designs, hold only correct designs and stay tractable.}
-\lcq{Second, the price of a design depends on its kernels, messages, contention and waits, and every design must fit the registers, memory, queues and colors of a PE.}
-\lcq{The vendor's simulator enforces these budgets only in part.}
-\lcq{Third, the selected design must become a correct program that fits in 48\,KB.}
-\lcq{A straight-line program per PE already exhausts the memory for a Cholesky factorization of order 256 on an $8{\times}8$ grid, and in our experiments one communication error surfaced only on the hardware.}
+% \lcq{Our key insight is that on the WSE, \emph{placement determines communication}.}
+% \lcq{Once every block has a \emph{home}, the PE that stores it, every message follows.}
+% \lcq{An operand travels exactly when it lives away from its operation, and the two homes fix its route, color and queue.}
+% \lcq{A wafer design is therefore two choices: an equivalent form of the computation and the homes of its blocks.}
+% \lcq{The identities generate the forms, the homes are parameters of each form, and the hardware prices both.}
+% \lcq{Writing a wafer program becomes a search that a compiler can run.}
+
+\lchen{Three challenges stand between this insight and efficient code. First, the search space must contain existing published designs, preserve correctness, and remain tractable. Second, identifying efficient and feasible designs requires accurately estimating the costs of computation, communication, contention, and waiting, while ensuring that each design satisfies the register, memory, queue, and color constraints of each PE. Third, translating the selected design into CSL requires ensuring both program correctness and compliance with the 48 KB local memory limit of each PE. For example, a straight-line program per PE already exhausts the local memory for a Cholesky factorization of order 256 on an 8×8 PE grid. Moreover, the vendor-provided simulator only partially enforces hardware resource constraints, and in our experiments, a communication error was detected only on the actual hardware. }
+
+% \lcq{Three challenges stand between this insight and fast code.}
+% \lcq{First, the space must contain the published designs, hold only correct designs and stay tractable.}
+% \lcq{Second, the price of a design depends on its kernels, messages, contention and waits, and every design must fit the registers, memory, queues and colors of a PE.}
+% \lcq{The vendor's simulator enforces these budgets only in part.}
+% \lcq{Third, the selected design must become a correct program that fits in 48\,KB.}
+% \lcq{A straight-line program per PE already exhausts the memory for a Cholesky factorization of order 256 on an $8{\times}8$ grid, and in our experiments one communication error surfaced only on the hardware.}
 
 % [2026-12-06] Typesetting fixes only: 48\,KB, 44\,GB and 21\,PB/s (thin spaces); the text is unchanged.
 %OLD \sdi{Despite its enormous computational potential, the wafer-scale engine (WSE) imposes a substantial programming burden due to its distributed memory architecture and explicitly managed communication fabric. The Cerebras CS-3~\cite{cerebras-cs3} features a WSE-3~\cite{cerebras-wse3} with approximately 900,000 processing elements (PEs), 44\,GB of on-chip memory, and 21\,PB/s of memory bandwidth. Each PE integrates 48\,KB of local memory, a compute core, and a router. With statically configured communication routes and fabric colors (i.e., virtual channels), programming in the Cerebras Software Language (CSL) requires explicit design of data partitioning, routing, queues, message protocols, and computation kernels. This complexity is evident in four representative implementations of sparse matrix-vector multiplication (SpMV) and sparse matrix-matrix multiplication (SpMM), which differ primarily in two design choices: how operands are distributed across PEs and how partial results are reduced. The official SpMV~\cite{csl-examples} keeps the sparse matrix resident, streams the vector across PEs, and reduces partial results through two chains meeting in the middle. HLRS SpMV~\cite{hlrs-spmv} assigns a strip of matrix rows and a full vector copy to each PE, reducing along an east-west chain. CereSpMM~\cite{cerespmm} tiles the sparse matrix, broadcasts the dense operand along PE columns, and reduces along PE rows. Shah et al.~\cite{shah-spmm} instead keep the dense operand resident and stream the sparse matrix. These designs demonstrate the diversity of computation and communication strategies even for closely related operations. Adapting them to new matrix characteristics, PE grid configurations, or computational operations may require substantial manual redesign, limiting code reuse and programming productivity.}
@@ -103,10 +110,13 @@
 %OLD \lcq{The search explores the e-graph of this DAG under the six identities, derives the messages of each candidate from the homes, and ranks the candidates that fit the resource budgets of a PE with the calibrated cost model.}
 %OLD \lcq{The compiler lowers the messages of the selected design to routes, colors and queues, emits CSL as an unrolled program per PE class or as a role program of constant size, and verifies the package with five checks, from a numpy execution to the expected store on the CS-3.}
 % [2026-12-07 lcq] System paragraph: each part answers one challenge from the insight.
-\lcq{\sys answers the three challenges from this one insight.}
-\lcq{Its front ends lower an index statement, a block recurrence or a stencil equation to one block DAG with homes (Section~\ref{sec:frontends}).}
-\lcq{Its search encodes the six identities in an e-graph~\cite{egg,egglog}, extracts candidates with a dynamic program, and ranks the candidates that fit a PE with a cost model calibrated on CS-3 runs (Section~\ref{sec:closure}).}
-\lcq{Its generator derives routes, colors and queues from the homes, emits CSL as an unrolled program per PE class or as a role program of constant size, and verifies the package in five checks (Section~\ref{sec:carriers}).}
+
+\lchen{To address these three challenges, we present \sys, a hardware-aware search and compilation framework. \sys first lowers different input forms, including an index statement, a block recurrence or a stencil equation into a unified block DAG with homes (Section~\ref{sec:frontends}). It then encodes the six identities in an e-graph~\cite{egg,egglog}, extracts candidates with a dynamic program, and ranks the candidates that fit a PE with a cost model calibrated on CS-3 runs (Section~\ref{sec:closure}). Finally, its code generator derives routes, colors, and queues from block placement, emits CSL as unrolled programs per PE class or as role-based programs with constant code size for regular computations, and verifies the generated programs through five levels of verification (Section~\ref{sec:carriers}). }
+
+% \lcq{\sys answers the three challenges from this one insight.}
+% \lcq{Its front ends lower an index statement, a block recurrence or a stencil equation to one block DAG with homes (Section~\ref{sec:frontends}).}
+% \lcq{Its search encodes the six identities in an e-graph~\cite{egg,egglog}, extracts candidates with a dynamic program, and ranks the candidates that fit a PE with a cost model calibrated on CS-3 runs (Section~\ref{sec:closure}).}
+% \lcq{Its generator derives routes, colors and queues from the homes, emits CSL as an unrolled program per PE class or as a role program of constant size, and verifies the package in five checks (Section~\ref{sec:carriers}).}
 
 % Contributions (original content, as a list; results merged into item 4).
 % [2026-12-05] Contributions rewritten to follow the three challenges and the positioning of Section 2.2.
@@ -117,11 +127,15 @@ This paper makes four contributions:
 % [2026-12-07 lcq] Contributions 1 to 3 shortened to one claim each.
 %OLD \item \textbf{\lcq{A unified design space.}} \lcq{Three input forms lower to one block DAG with homes, and six identities generate a closure that contains the four published sparse-product designs (Sections~\ref{sec:frontends} and~\ref{sec:members}).}
 % [2026-12-07 lcq] Tightened to remove a short last line.
-\item \textbf{\lcq{A unified design space.}} \lcq{Three input forms lower to one block DAG with homes, and six identities generate a closure containing the four published sparse designs (Sections~\ref{sec:frontends} and~\ref{sec:members}).}
-\item \textbf{\lcq{A hardware-aware search.}} \lcq{An extractor and a cost model calibrated on the CS-3 rank the candidates that fit the register, memory, queue and color budgets of a PE (Sections~\ref{sec:extract} and~\ref{sec:cost}).}
+\item \textbf{\lcq{A unified design space.}} \lchen{A unified block DAG representation with homes and six algebraic identities generate a space of equivalent designs with all four published sparse-product designs (Sections~\ref{sec:frontends} and~\ref{sec:members}).}
+% \lcq{Three input forms lower to one block DAG with homes, and six identities generate a closure containing the four published sparse designs (Sections~\ref{sec:frontends} and~\ref{sec:members}).}
+\item \textbf{\lcq{A hardware-aware search.}} \lchen{A dynamic programming-based extractor identifies candidate designs, and a cost model calibrated on the CS-3 ranks those satisfying the register, memory, queue, and color constraints of each PE (Sections~\ref{sec:extract} and~\ref{sec:cost}).}
+% \lcq{An extractor and a cost model calibrated on the CS-3 rank the candidates that fit the register, memory, queue and color budgets of a PE (Sections~\ref{sec:extract} and~\ref{sec:cost}).}
 %OLD \item \textbf{\lcq{A code generator with a role program of constant size.}} \lcq{It derives the communication from the homes, integrates LLM-generated tile kernels and verifies the package at five levels (Section~\ref{sec:carriers}).}
 % [2026-12-07 lcq] Tightened to remove a short last line.
-\item \textbf{\lcq{A code generator with a role program of constant size.}} \lcq{It derives the messages from the homes, adds LLM-generated tile kernels and verifies the package at five levels (Section~\ref{sec:carriers}).}
+\item \textbf{\lcq{A code generator with verification.}} \lcq{A code generator derives communication from the homes, adds LLM-generated tile kernels and verifies the package at five levels (Section~\ref{sec:carriers}).}
+
+% \item \textbf{\lcq{A code generator with a role program of constant size.}} \lcq{It derives the messages from the homes, adds LLM-generated tile kernels and verifies the package at five levels (Section~\ref{sec:carriers}).}
 %OLD \item \textbf{A unified design space.} We formulate the design of a wafer program as a search over equivalent block dataflow programs. Three input forms, an index statement, a block recurrence and a stencil equation, lower to one block DAG with homes. Six identities on block ranges generate the space from this DAG, and a mechanical check confirms that the published sparse-product designs are its members (Sections~\ref{sec:frontends} and~\ref{sec:closure}).
 %OLD \item \textbf{A hardware-aware search.} We pair an extractor that selects candidates from the space with a cost model calibrated on the CS-3. The model prices the tile kernels, the messages and the waits of each mapped candidate. The search ranks the candidates that fit the register, memory, queue and color budgets of a PE (Sections~\ref{sec:extract} and~\ref{sec:cost}).
 % \item \textbf{A code generator of constant code size.} The generator lowers the messages of the selected design to routes, colors and queues, emits CSL as a role program of constant size, \wq{integrates the LLM-generated tile kernels}, and verifies the package at five levels (Section~\ref{sec:carriers}).
@@ -134,16 +148,17 @@ This paper makes four contributions:
 %OLD \item \textbf{An evaluation on a CS-3.} The generated code is faster than the strongest published implementation in 23 of 26 kernel configurations, by 1.03 to 14.72$\times$. On two sparse matrices the extracted designs take 11.7\% and 5.4\% fewer cycles than the best design of an enumeration. The first candidate of the cost model is the fastest design in seven of ten kernel configurations. On all $100{\times}100$ PEs of the CS-3, the three stencil applications reach 0.48 to 1.48$\times$ of Tungsten per time step (Section~\ref{sec:eval}).
 \item \textbf{An evaluation on a CS-3.}
 % The generated code is faster than the strongest published implementation in 23 of 26 kernel configurations, by 1.03 to 14.72$\times$.
-\lcq{The generated code is faster than the strongest published implementation in 23 of 26 kernel configurations, with a median speedup of 1.30$\times$ and a maximum of 14.72$\times$.}
+\lchen{WaferLoom outperforms the strongest published implementations in 23 of 26 kernel configurations, achieving a median speedup of 1.30× and up to 14.72$\times$. Its search reduces execution cycles by 11.7\% and 5.4\% compared with the best enumerated designs on two synthetic sparse matrices. The cost model's top-ranked design outperforms the corresponding baseline in 12 of 14 configurations without measuring the candidate designs on hardware before selection. WaferLoom requires only 4–9 lines of input per kernel, compared with 210–606 lines of hand-written CSL (Section~\ref{sec:eval}).}
+% \lcq{The generated code is faster than the strongest published implementation in 23 of 26 kernel configurations, with a median speedup of 1.30$\times$ and a maximum of 14.72$\times$.}
 %OLD On two sparse matrices the extracted designs take 11.7\% and 5.4\% fewer cycles than the best design of an enumeration.
-\lcq{On two synthetic sparse matrices the extracted designs take 11.7\% and 5.4\% fewer cycles than the best design of an enumeration.}
+% \lcq{On two synthetic sparse matrices the extracted designs take 11.7\% and 5.4\% fewer cycles than the best design of an enumeration.}
 % The first candidate of the cost model is the fastest design in five of ten kernel configurations and at most 21\% slower in the other five.
 %OLD \lcq{Measuring the four best candidates of the cost model finds the fastest design in all ten configurations measured this way.}
-\lcq{The first design of the cost model, chosen before any measurement, is faster than the strongest published implementation in 12 of the 14 configurations where we measured its four best candidates.}
+% \lcq{The first design of the cost model, chosen before any measurement, is faster than the strongest published implementation in 12 of the 14 configurations where we measured its four best candidates.}
 % On all $100{\times}100$ PEs of the CS-3, the three stencil applications reach 0.48 to 1.48$\times$ of Tungsten per time step (Section~\ref{sec:eval}).
 % [2026-12-07 lcq] apps removed
 % \lcq{On 10,000 PEs, the three stencil applications reach 0.48 to 1.48$\times$ of Tungsten per time step.}
-\lcq{A kernel takes 4 to 9 lines of input, where hand-written kernels take 210 to 606 lines of CSL (Section~\ref{sec:eval}).}
+% \lcq{A kernel takes 4 to 9 lines of input, where hand-written kernels take 210 to 606 lines of CSL (Section~\ref{sec:eval}).}
 \end{itemize}
 %OLD This paper makes four contributions:
 %OLD \begin{itemize}
